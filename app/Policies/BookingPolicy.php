@@ -7,15 +7,27 @@ use App\Models\User;
 
 class BookingPolicy
 {
-    /** Only the tourist who made the booking may pay or cancel it. */
-    public function manageAsTourist(User $user, Booking $booking): bool
+    /** The tourist, the guide of the tour, and admins may see a booking. Nobody else. */
+    public function view(User $user, Booking $booking): bool
+    {
+        return $this->actAsTourist($user, $booking) || $this->actAsGuide($user, $booking) || $user->isAdmin();
+    }
+
+    /** Only the tourist who made the booking. */
+    public function actAsTourist(User $user, Booking $booking): bool
     {
         return $user->id === $booking->tourist_id;
     }
 
-    /** Only the guide who leads the tour may accept, decline or complete it. */
-    public function manageAsGuide(User $user, Booking $booking): bool
+    /** Only the guide who leads the tour. */
+    public function actAsGuide(User $user, Booking $booking): bool
     {
         return $user->id === $booking->tour->guide_id;
+    }
+
+    /** Either of the two people on the tour (not admins). */
+    public function participate(User $user, Booking $booking): bool
+    {
+        return $this->actAsTourist($user, $booking) || $this->actAsGuide($user, $booking);
     }
 }

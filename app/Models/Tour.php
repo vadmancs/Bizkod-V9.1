@@ -57,6 +57,20 @@ class Tour extends Model
         return $this->hasMany(Booking::class);
     }
 
+    /**
+     * Where guide and tourist meet: the first stop, or the city centre if the tour has no stops.
+     *
+     * @return array{name: string, lat: float, lng: float}
+     */
+    public function meetingPoint(): array
+    {
+        $first = $this->stops()->first();
+
+        return $first
+            ? ['name' => $first->name, 'lat' => $first->lat, 'lng' => $first->lng]
+            : ['name' => $this->city->name.' city centre', 'lat' => $this->city->lat, 'lng' => $this->city->lng];
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'published';

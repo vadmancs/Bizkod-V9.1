@@ -39,6 +39,21 @@
     .chip-reason {
         @apply bg-amber-50 text-amber-900 ring-1 ring-amber-500/30;
     }
+    .chip-good {
+        @apply bg-teal-50 text-teal-800 ring-1 ring-teal-600/30;
+    }
+    .chip-wait {
+        @apply bg-amber-50 text-amber-900 ring-1 ring-amber-500/30;
+    }
+    .chip-warn {
+        @apply bg-rose-50 text-rose-800 ring-1 ring-rose-500/30;
+    }
+    .panel-title {
+        @apply text-lg font-bold;
+    }
+    .step-number {
+        @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white;
+    }
     .check {
         @apply size-4 rounded border-stone-300 accent-teal-700;
     }

@@ -2,54 +2,123 @@
 
 namespace App\Http\Controllers\Guide;
 
-use App\Exceptions\BookingException;
+use App\Enums\BookingStatus;
+use App\Http\Controllers\Concerns\HandlesBookingActions;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\CheckCode;
+use App\Services\Booking\Deadlines;
+use App\Services\Booking\DisputeService;
+use App\Services\Booking\TripService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
-/** The guide's side of a booking: accept, decline, mark as completed. */
+/** The guide's side of a booking. */
 class BookingController extends Controller
 {
-    public function __construct(private readonly BookingService $bookings) {}
+    use HandlesBookingActions;
 
-    public function index(Request $request): View
+    public function __construct(
+        private readonly TripService $trips,
+        private readonly CheckCode $codes,
+    ) {}
+
+    public function index(Request $request, Deadlines $deadlines): View
     {
-        return view('guide.bookings', [
-            'bookings' => Booking::whereHas('tour', fn ($q) => $q->where('guide_id', $request->user()->id))
-                ->with(['tour', 'tourist', 'payment'])
-                ->latest()->get(),
+        $deadlines->process();
+
+        return view('guide.bookings.index', [
+            'bookings' => $request->user()->guideBookings()->with(['tour', 'tourist', 'payment'])->latest('starts_at')->get(),
         ]);
     }
 
-    public function accept(Booking $booking): RedirectResponse
+    public function show(Booking $booking, Deadlines $deadlines): View
     {
-        return $this->attempt($booking, fn () => $this->bookings->accept($booking), 'Booking accepted. The tourist can now pay.');
+        Gate::authorize('actAsGuide', $booking);
+        $deadlines->process($booking);
+
+        $booking->refresh()->load(['tour.city', 'tourist', 'payment', 'dispute', 'events.actor']);
+
+        return view('guide.bookings.show', [
+            'booking' => $booking,
+            'purpose' => $this->purpose($booking),
+            'hasArrived' => $booking->hasValidArrival($booking->tour->guide_id),
+        ]);
     }
 
-    public function decline(Booking $booking): RedirectResponse
+    /** JSON: the 6-digit code that is valid right now, for the guide's screen only. */
+    public function code(Booking $booking): JsonResponse
     {
-        return $this->attempt($booking, fn () => $this->bookings->decline($booking), 'Booking declined.');
+        Gate::authorize('actAsGuide', $booking);
+        $purpose = $this->purpose($booking);
+
+        // No code is needed any more (e.g. the tour just finished): tell the page to stop asking.
+        return response()
+            ->json([
+                'code' => $purpose ? $this->codes->current($booking, $purpose) : null,
+                'seconds_left' => $this->codes->secondsLeft(),
+            ])
+            ->header('Cache-Control', 'no-store');
     }
 
-    public function complete(Booking $booking): RedirectResponse
+    /** The same code as a QR image. Scanning it opens the tourist's booking page with the code filled in. */
+    public function qr(Booking $booking): Response
     {
-        return $this->attempt($booking, fn () => $this->bookings->complete($booking), 'Tour completed. Your payout has been released.');
+        Gate::authorize('actAsGuide', $booking);
+        abort_unless($purpose = $this->purpose($booking), 404);
+
+        $link = route('trip.scan', [$booking, 'code' => $this->codes->current($booking, $purpose)]);
+
+        return response($this->codes->qrSvg($link), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-store']);
     }
 
-    private function attempt(Booking $booking, callable $action, string $success): RedirectResponse
+    public function arrive(Request $request, Booking $booking): RedirectResponse
     {
-        Gate::authorize('manageAsGuide', $booking);
+        Gate::authorize('actAsGuide', $booking);
+        [$lat, $lng, $simulated] = $this->location($request, $booking);
 
-        try {
-            $action();
-        } catch (BookingException $e) {
-            return back()->withErrors(['booking' => $e->getMessage()]);
-        }
+        return $this->attempt(
+            fn () => $this->trips->arrive($booking, $request->user(), $lat, $lng, $simulated),
+            $lat === null ? 'Arrival saved – but without your location it cannot prove you were there.' : 'Arrival saved.'
+        );
+    }
 
-        return back()->with('status', $success);
+    public function end(Request $request, Booking $booking): RedirectResponse
+    {
+        Gate::authorize('actAsGuide', $booking);
+        [$lat, $lng] = $this->location($request, $booking);
+
+        return $this->attempt(fn () => $this->trips->endByGuide($booking, $request->user(), $lat, $lng), 'Tour ended. The tourist is asked to confirm.');
+    }
+
+    public function cancel(Booking $booking, BookingService $bookings): RedirectResponse
+    {
+        Gate::authorize('actAsGuide', $booking);
+
+        return $this->attempt(fn () => $bookings->cancelByGuide($booking), 'Booking cancelled. The tourist gets a full refund.');
+    }
+
+    public function offer(Request $request, Booking $booking, DisputeService $disputes): RedirectResponse
+    {
+        Gate::authorize('actAsGuide', $booking);
+        $data = $request->validate(['percent' => ['required', 'integer', Rule::in([10, 25, 50, 75, 100])]]);
+
+        return $this->attempt(fn () => $disputes->offerRefund($booking, $request->user(), (int) $data['percent']), 'Offer sent to the tourist.');
+    }
+
+    /** Which code the guide's phone should show right now, if any. */
+    private function purpose(Booking $booking): ?string
+    {
+        return match (true) {
+            $booking->isCheckinOpen() => CheckCode::CHECK_IN,
+            $booking->status === BookingStatus::InProgress => CheckCode::CHECK_OUT,
+            default => null,
+        };
     }
 }

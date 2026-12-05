@@ -25,6 +25,7 @@ class DiscoverRequest extends FormRequest
     {
         return [
             'show' => ['nullable', Rule::in(['tours', 'guides', 'places'])],
+            'page' => ['nullable', 'integer', 'between:1,1000'],
             'q' => ['nullable', 'string', 'max:80'],
             'countries' => ['nullable', 'array', 'max:20'],
             'countries.*' => ['integer'],

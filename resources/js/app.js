@@ -5,3 +5,6 @@ if (document.getElementById('map')) {
 if (document.getElementById('swipe-deck')) {
     import('./swipe.js');
 }
+if (document.querySelector('[data-live], [data-countdown], [data-code-url], form.js-geo')) {
+    import('./trip.js');
+}

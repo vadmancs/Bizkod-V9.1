@@ -2,11 +2,11 @@
     "name": "LocaLoop – tours with locals",
     "short_name": "LocaLoop",
     "description": "Find the tour that fits you, led by a local you can trust.",
-    "start_url": "/",
+    "start_url": ".",
     "display": "standalone",
     "background_color": "#fafaf9",
     "theme_color": "#0f766e",
     "icons": [
-        { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+        { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
     ]
 }

@@ -3,9 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\BookingStatus;
+use App\Enums\ComplaintReason;
 use App\Enums\UserRole;
 use App\Models\User;
-use App\Services\BookingService;
+use App\Services\Booking\TripService;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\BuildsMarketplace;
@@ -71,17 +72,67 @@ class SecurityTest extends TestCase
         $this->assertNotSame('Hacked', $tour->fresh()->title);
     }
 
-    public function test_only_the_right_people_can_act_on_a_booking(): void
+    public function test_only_the_right_people_can_see_or_act_on_a_booking(): void
     {
-        $tour = $this->tour();
-        $booking = app(BookingService::class)->request(User::factory()->create(), $tour, 1, startsAt: now()->addWeek());
+        $booking = $this->booking();
+        $strangerTourist = User::factory()->create();
+        $strangerGuide = $this->guide();
 
-        // Another guide cannot accept it; another tourist cannot cancel or pay it.
-        $this->actingAs($this->guide())->post("/guide/bookings/{$booking->id}/accept")->assertForbidden();
-        $this->actingAs(User::factory()->create())->post("/bookings/{$booking->id}/cancel")->assertForbidden();
-        $this->actingAs(User::factory()->create())->post("/bookings/{$booking->id}/pay")->assertForbidden();
+        // Other people cannot open the booking, read its live status or cancel it.
+        $this->actingAs($strangerTourist)->get("/bookings/{$booking->id}")->assertForbidden();
+        $this->actingAs($strangerTourist)->getJson("/bookings/{$booking->id}/status")->assertForbidden();
+        $this->actingAs($strangerTourist)->post("/bookings/{$booking->id}/cancel")->assertForbidden();
+        $this->actingAs($strangerGuide)->get("/guide/bookings/{$booking->id}")->assertForbidden();
+        $this->actingAs($strangerGuide)->post("/guide/bookings/{$booking->id}/cancel")->assertForbidden();
 
-        $this->assertSame(BookingStatus::Pending, $booking->fresh()->status);
+        // The check-in code is for the guide's eyes only – not even the tourist can fetch it.
+        $this->travelTo($booking->starts_at);
+        $this->actingAs($strangerGuide)->getJson("/guide/bookings/{$booking->id}/code")->assertForbidden();
+        $this->actingAs($strangerGuide)->get("/guide/bookings/{$booking->id}/qr.svg")->assertForbidden();
+        $this->actingAs($booking->tourist)->getJson("/guide/bookings/{$booking->id}/code")->assertForbidden();
+        $this->actingAs($booking->tour->guide)->get("/guide/bookings/{$booking->id}/qr.svg")->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+
+        $this->assertSame(BookingStatus::Booked, $booking->fresh()->status);
+    }
+
+    public function test_only_admins_can_see_and_decide_disputes(): void
+    {
+        $booking = $this->booking();
+        $this->checkIn($booking);
+        app(TripService::class)->flagProblem($booking, $booking->tourist, ComplaintReason::Safety, null, null);
+        $dispute = $booking->dispute;
+
+        foreach ([$booking->tourist, $booking->tour->guide] as $user) {
+            $this->actingAs($user)->get('/admin/disputes')->assertForbidden();
+            $this->actingAs($user)->get("/admin/disputes/{$dispute->id}")->assertForbidden();
+            $this->actingAs($user)->post("/admin/disputes/{$dispute->id}/decide", ['decision' => 'refunded', 'note' => 'mine!'])->assertForbidden();
+        }
+
+        $this->assertNull($dispute->fresh()->resolved_at);
+    }
+
+    public function test_the_demo_shortcut_does_not_exist_when_demo_mode_is_off(): void
+    {
+        $booking = $this->booking();
+
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/demo-start")->assertNotFound();
+
+        config(['booking.demo_mode' => true]);
+        $this->actingAs(User::factory()->create())->post("/bookings/{$booking->id}/demo-start")->assertForbidden();
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/demo-start")->assertSessionHasNoErrors();
+        $this->assertTrue($booking->fresh()->isCheckinOpen());
+    }
+
+    public function test_guessing_check_in_codes_is_rate_limited(): void
+    {
+        $booking = $this->booking();
+        $this->travelTo($booking->starts_at);
+
+        for ($i = 0; $i < 10; $i++) {
+            $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-in", ['code' => sprintf('%06d', $i)]);
+        }
+
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-in", ['code' => '123456'])->assertStatus(429);
     }
 
     public function test_draft_tours_are_hidden_from_everyone_but_their_guide(): void
@@ -116,7 +167,7 @@ class SecurityTest extends TestCase
             $this->actingAs($tourist)->getJson('/swipe/cards')->assertOk();
         }
         $booking = ['people' => 1, 'date' => now()->addWeek()->toDateString(), 'time' => '10:00'];
-        $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $booking)->assertRedirect('/bookings');
+        $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $booking)->assertSessionHasNoErrors();
 
         // …but hammering the booking form is stopped.
         for ($i = 0; $i < 9; $i++) {
@@ -125,20 +176,17 @@ class SecurityTest extends TestCase
         $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $booking)->assertStatus(429);
     }
 
-    public function test_contact_details_are_hidden_until_the_booking_is_paid(): void
+    public function test_contact_details_are_only_shown_to_the_two_people_on_a_paid_booking(): void
     {
-        $guide = $this->guide();
-        $tourist = User::factory()->create();
-        $service = app(BookingService::class);
-        $booking = $service->accept($service->request($tourist, $this->tour($guide), 1, startsAt: now()->addWeek()));
+        $booking = $this->booking();
+        $guide = $booking->tour->guide;
 
-        $this->actingAs($tourist)->get('/bookings')->assertDontSee($guide->email);
-        $this->actingAs($guide)->get('/guide/bookings')->assertDontSee($tourist->email);
+        // Public pages never show e-mail addresses.
+        $this->get("/tours/{$booking->tour_id}")->assertDontSee($guide->email);
+        $this->get("/guides/{$guide->id}")->assertDontSee($guide->email);
 
-        $service->pay($booking);
-
-        $this->actingAs($tourist)->get('/bookings')->assertSee($guide->email);
-        $this->actingAs($guide)->get('/guide/bookings')->assertSee($tourist->email);
+        $this->actingAs($booking->tourist)->get("/bookings/{$booking->id}")->assertSee($guide->email);
+        $this->actingAs($guide)->get("/guide/bookings/{$booking->id}")->assertSee($booking->tourist->email);
     }
 
     public function test_account_deletion_needs_the_password_and_removes_personal_data(): void

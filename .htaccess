@@ -1,9 +1,19 @@
 # This project lives inside XAMPP's htdocs folder. Without this file Apache
-# would happily serve .env, the database file and the source code.
-# Everything is sent to /public; if mod_rewrite is missing, access is denied.
+# would happily serve .env, the source code and everything else in here.
+#
+# Only the /public folder may be opened in a browser. Every other address is
+# redirected into it, so http://localhost/Bizkod/ becomes
+# http://localhost/Bizkod/public/ and http://localhost/Bizkod/.env is answered
+# by the app with "404 Not Found" instead of the file.
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(.*)$ public/$1 [L]
+
+    # Work out the folder this project is in (e.g. "/Bizkod/"), so the rule
+    # below keeps working if the folder is renamed or moved.
+    RewriteCond %{REQUEST_URI}::$1 ^(.*?/)(.*)::\2$
+    RewriteRule ^(.*)$ - [E=BASE:%1]
+
+    RewriteRule ^(?!public/)(.*)$ %{ENV:BASE}public/$1 [R=302,L]
 </IfModule>
 <IfModule !mod_rewrite.c>
     Require all denied

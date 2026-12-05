@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -50,6 +51,11 @@ class User extends Authenticatable
         return $this->role === UserRole::Guide;
     }
 
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
     public function isTourist(): bool
     {
         return $this->role === UserRole::Tourist;
@@ -75,6 +81,21 @@ class User extends Authenticatable
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class, 'tourist_id');
+    }
+
+    /** Bookings of this guide's tours. */
+    public function guideBookings(): HasManyThrough
+    {
+        return $this->hasManyThrough(Booking::class, Tour::class, 'guide_id', 'tour_id');
+    }
+
+    /** How often this guide cancelled on tourists recently (shown as a warning; 3 blocks new bookings). */
+    public function recentGuideCancellations(): int
+    {
+        return $this->guideBookings()
+            ->where('cancelled_by', 'guide')
+            ->where('cancelled_at', '>=', now()->subDays(config('booking.guide_cancellation_limit.days')))
+            ->count();
     }
 
     /** Agency approval badges this guide holds. */

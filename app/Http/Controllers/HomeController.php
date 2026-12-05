@@ -15,6 +15,7 @@ class HomeController extends Controller
         return match (true) {
             $user->isGuide() && ! $user->guideProfile()->exists() => redirect()->route('guide.profile.edit'),
             $user->isGuide() => redirect()->route('guide.bookings.index'),
+            $user->isAdmin() => redirect()->route('admin.disputes.index'),
             $user->isTourist() && $user->onboarded_at === null => redirect()->route('onboarding.show'),
             default => redirect()->route('discover'),
         };

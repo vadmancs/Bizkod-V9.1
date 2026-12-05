@@ -1,5 +1,6 @@
 <x-layout title="Sign up">
-    <div class="card mx-auto max-w-md p-6">
+<x-auth-split>
+    <div class="card mx-auto w-full max-w-xl p-8">
         <h1 class="mb-4 text-2xl font-extrabold">Create your account</h1>
         <form method="POST" action="{{ route('register') }}" class="space-y-4">
             @csrf
@@ -35,4 +36,5 @@
         </form>
         <p class="mt-4 text-sm text-stone-600">Already registered? <a class="font-semibold text-teal-800 underline" href="{{ route('login') }}">Log in</a></p>
     </div>
+</x-auth-split>
 </x-layout>

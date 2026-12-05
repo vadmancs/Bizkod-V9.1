@@ -16,6 +16,7 @@ class GuideController extends Controller
 
         return view('guides.show', [
             'guide' => $guide,
+            'cancellations' => $guide->recentGuideCancellations(),
             'tours' => $guide->tours()->published()->with(['tags', 'city.country', 'guide.badges'])->get(),
         ]);
     }

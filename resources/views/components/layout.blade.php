@@ -1,4 +1,4 @@
-@props(['title' => null, 'wide' => false])
+@props(['title' => null])
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,19 +17,20 @@
         $links = match (true) {
             $user === null => [['discover', 'Discover', '🧭']],
             $user->isTourist() => [['discover', 'Discover', '🧭'], ['swipe.index', 'Swipe', '💚'], ['bookings.index', 'My trips', '🎒'], ['privacy.show', 'My data', '🔒']],
-            $user->isGuide() => [['guide.bookings.index', 'Requests', '📬'], ['guide.tours.index', 'My tours', '🗺️'], ['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
+            $user->isGuide() => [['guide.bookings.index', 'Bookings', '📬'], ['guide.tours.index', 'My tours', '🗺️'], ['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
+            $user->isAdmin() => [['admin.disputes.index', 'Disputes', '⚖️'], ['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
             default => [['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
         };
     @endphp
 
     <header class="sticky top-0 z-20 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+        <div class="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-10">
             <a href="{{ route('discover') }}" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-teal-800">
                 <span aria-hidden="true">📍</span>{{ config('app.name') }}
             </a>
             <nav class="ml-4 hidden items-center gap-1 sm:flex" aria-label="Main">
                 @foreach ($links as [$route, $label])
-                    <a href="{{ route($route) }}" @class(['nav-link', 'nav-link-active' => request()->routeIs($route)])>{{ $label }}</a>
+                    <a href="{{ route($route) }}" @class(['nav-link', 'nav-link-active' => request()->routeIs(Str::beforeLast($route, '.').'*')])>{{ $label }}</a>
                 @endforeach
             </nav>
             <div class="ml-auto flex items-center gap-2">
@@ -47,7 +48,8 @@
         </div>
     </header>
 
-    <main @class(['mx-auto px-4 py-6', $wide ? 'max-w-6xl' : 'max-w-3xl'])>
+    {{-- The page uses the whole width of the window. --}}
+    <main class="px-4 py-6 sm:px-6 lg:px-10">
         @if (session('status'))
             <div class="mb-4 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-900" role="status">{{ session('status') }}</div>
         @endif
@@ -67,7 +69,7 @@
     {{-- Phone: app-style tab bar at the bottom --}}
     <nav class="fixed inset-x-0 bottom-0 z-20 flex border-t border-stone-200 bg-white sm:hidden" aria-label="Main (mobile)">
         @foreach ($links as [$route, $label, $icon])
-            <a href="{{ route($route) }}" @class(['flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-semibold', request()->routeIs($route) ? 'text-teal-800' : 'text-stone-500'])>
+            <a href="{{ route($route) }}" @class(['flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-semibold', request()->routeIs(Str::beforeLast($route, '.').'*') ? 'text-teal-800' : 'text-stone-500'])>
                 <span class="text-lg" aria-hidden="true">{{ $icon }}</span>{{ $label }}
             </a>
         @endforeach

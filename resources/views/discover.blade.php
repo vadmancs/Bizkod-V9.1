@@ -1,7 +1,7 @@
-<x-layout title="Discover" :wide="true">
+<x-layout title="Discover">
     @php
         $checked = fn (string $key, int $id) => in_array($id, array_map('intval', $filters[$key] ?? []), true);
-        $tabs = ['tours' => ['Tours', $tours->count()], 'guides' => ['Guides', $guides->count()], 'places' => ['Places', $places->count()]];
+        $tabs = ['tours' => ['Tours', $tours->total()], 'guides' => ['Guides', $guides->total()], 'places' => ['Places', $places->total()]];
     @endphp
 
     <div class="mb-5">
@@ -15,7 +15,7 @@
         </p>
     </div>
 
-    <form method="GET" action="{{ route('discover') }}" class="grid gap-6 lg:grid-cols-[18rem_1fr]">
+    <form method="GET" action="{{ route('discover') }}" class="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <input type="hidden" name="show" value="{{ $show }}">
 
         {{-- Filters --}}
@@ -105,7 +105,7 @@
 
         {{-- Results --}}
         <section class="min-w-0 space-y-4">
-            <div id="map" class="card h-64 overflow-hidden sm:h-80" data-markers="{{ json_encode($markers) }}" role="application" aria-label="Map of results"></div>
+            <div id="map" class="card h-64 overflow-hidden sm:h-80 2xl:h-96" data-markers="{{ json_encode($markers) }}" role="application" aria-label="Map of results"></div>
 
             <div class="flex gap-1 rounded-full bg-stone-200/70 p-1 text-sm font-semibold" role="tablist">
                 @foreach ($tabs as $key => [$label, $count])
@@ -117,7 +117,7 @@
             </div>
 
             @if ($show === 'tours')
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2000px]:grid-cols-5">
                     @forelse ($tours as $tour)
                         <x-tour-card :tour="$tour" />
                     @empty
@@ -125,7 +125,7 @@
                     @endforelse
                 </div>
             @elseif ($show === 'guides')
-                <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
                     @forelse ($guides as $guide)
                         <a href="{{ route('guides.show', $guide) }}" class="card flex gap-4 p-4 transition hover:shadow-md">
                             <div class="cover-{{ $guide->id % 6 }} flex size-14 shrink-0 items-center justify-center rounded-full text-xl font-extrabold text-white">{{ mb_substr($guide->name, 0, 1) }}</div>
@@ -143,7 +143,7 @@
                     @endforelse
                 </div>
             @else
-                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2000px]:grid-cols-5">
                     @forelse ($places as $place)
                         <a href="{{ route('places.show', $place) }}" class="card flex flex-col gap-2 p-4 transition hover:shadow-md">
                             @if ($place->rec_reason ?? null)
@@ -163,6 +163,8 @@
                     @endforelse
                 </div>
             @endif
+
+            {{ ['tours' => $tours, 'guides' => $guides, 'places' => $places][$show]->links() }}
         </section>
     </form>
 </x-layout>

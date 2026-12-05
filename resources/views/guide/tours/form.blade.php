@@ -18,7 +18,7 @@
             <label class="label" for="description">What will you do together?</label>
             <textarea class="input" id="description" name="description" rows="4" maxlength="3000" required>{{ old('description', $tour->description) }}</textarea>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <div>
                 <label class="label" for="city_id">City</label>
                 <select class="input" id="city_id" name="city_id" required>

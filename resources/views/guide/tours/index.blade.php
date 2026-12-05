@@ -6,7 +6,7 @@
             <a href="{{ route('guide.tours.create') }}" class="btn btn-primary">+ New tour</a>
         </div>
     </div>
-    <div class="space-y-3">
+    <div class="grid gap-3 xl:grid-cols-2">
         @forelse ($tours as $tour)
             <div class="card flex flex-wrap items-center gap-3 p-4">
                 <div class="min-w-0 flex-1">

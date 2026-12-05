@@ -1,5 +1,6 @@
 <x-layout title="Log in">
-    <div class="card mx-auto max-w-md p-6">
+<x-auth-split>
+    <div class="card mx-auto w-full max-w-xl p-8">
         <h1 class="mb-4 text-2xl font-extrabold">Welcome back</h1>
         <form method="POST" action="{{ route('login') }}" class="space-y-4">
             @csrf
@@ -18,7 +19,7 @@
     </div>
 
     @env('local')
-        <div class="card mx-auto mt-4 max-w-md p-4 text-sm text-stone-600">
+        <div class="card mx-auto mt-4 w-full max-w-xl p-4 text-sm text-stone-600">
             <p class="font-semibold text-stone-800">Demo accounts (local only) · password: <code>password</code></p>
             <ul class="mt-1 list-inside list-disc">
                 <li><code>tourist@example.com</code> – new tourist</li>
@@ -27,4 +28,5 @@
             </ul>
         </div>
     @endenv
+</x-auth-split>
 </x-layout>

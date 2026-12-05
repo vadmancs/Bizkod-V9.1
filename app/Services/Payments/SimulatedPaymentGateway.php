@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 
 /**
  * Demo gateway: always succeeds, moves no real money and never sees card data.
+ * The amounts are still recorded on the payment row by Settlement.
  */
 class SimulatedPaymentGateway implements PaymentGateway
 {
@@ -16,9 +17,14 @@ class SimulatedPaymentGateway implements PaymentGateway
         return 'SIM-'.Str::upper((string) Str::ulid());
     }
 
-    public function release(Payment $payment): void
+    public function transfer(Payment $payment, int $cents): void
     {
-        // Nothing to do – a real gateway would trigger the payout here.
+        // A real gateway would create a transfer to the guide's connected account here.
+    }
+
+    public function refund(Payment $payment, int $cents): void
+    {
+        // A real gateway would create a (partial) refund of the charge here.
     }
 
     public function name(): string

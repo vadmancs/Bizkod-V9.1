@@ -2,12 +2,17 @@
 
 namespace Tests\Feature\Concerns;
 
+use App\Models\Booking;
 use App\Models\City;
 use App\Models\Country;
 use App\Models\PointOfInterest;
 use App\Models\Tag;
 use App\Models\Tour;
 use App\Models\User;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\CheckCode;
+use App\Services\Booking\Deadlines;
+use App\Services\Booking\TripService;
 
 /** Small helpers to build test data without repeating ourselves. */
 trait BuildsMarketplace
@@ -51,5 +56,28 @@ trait BuildsMarketplace
         $place->tags()->attach(array_map(fn (string $name) => $this->tag($name)->id, $tags));
 
         return $place;
+    }
+
+    /** A paid private booking that starts in $hours hours. */
+    protected function booking(?User $tourist = null, ?Tour $tour = null, int $hours = 72): Booking
+    {
+        return app(BookingService::class)->book($tourist ?? User::factory()->create(), $tour ?? $this->tour(), 2, startsAt: now()->addHours($hours));
+    }
+
+    /** Both press "I've arrived" at the meeting point and check in together. */
+    protected function checkIn(Booking $booking): void
+    {
+        $this->travelTo($booking->starts_at->copy()->subMinutes(5));
+        $trips = app(TripService::class);
+        $trips->arrive($booking, $booking->tour->guide, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->arrive($booking, $booking->tourist, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->checkIn($booking, $booking->tourist, app(CheckCode::class)->current($booking, CheckCode::CHECK_IN));
+    }
+
+    /** Let time pass and run the timers, like the scheduler would. */
+    protected function afterSeconds(int $seconds): void
+    {
+        $this->travel($seconds)->seconds();
+        app(Deadlines::class)->process();
     }
 }

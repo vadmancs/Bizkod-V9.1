@@ -24,7 +24,7 @@ class TourController extends Controller
         return view('tours.show', [
             'tour' => $tour,
             'slots' => $tour->slots()->where('starts_at', '>', now())->whereColumn('booked', '<', 'capacity')->get(),
-            'similar' => $recommendations->similarTours($tour),
+            'similar' => $recommendations->similarTours($tour, 4),
         ]);
     }
 }

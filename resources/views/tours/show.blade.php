@@ -1,6 +1,6 @@
-<x-layout :title="$tour->title" :wide="true">
+<x-layout :title="$tour->title">
     @php $profile = $tour->guide->guideProfile; @endphp
-    <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <article class="space-y-6">
             <div class="cover-{{ $tour->id % 6 }} flex h-44 items-center justify-center rounded-2xl text-7xl" aria-hidden="true">{{ $tour->tags->first()?->emoji ?? '📍' }}</div>
 
@@ -58,7 +58,7 @@
             @if ($similar->isNotEmpty())
                 <section>
                     <h2 class="mb-2 text-xl font-bold">You might also like</h2>
-                    <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         @foreach ($similar as $other)
                             <x-tour-card :tour="$other" />
                         @endforeach
@@ -72,12 +72,11 @@
             <p class="text-2xl font-extrabold">{{ $tour->priceLabel() }}</p>
 
             @guest
-                <p class="text-sm text-stone-600">Log in as a traveller to ask {{ Str::before($tour->guide->name, ' ') }} for a date.</p>
+                <p class="text-sm text-stone-600">Log in as a traveller to book this tour with {{ Str::before($tour->guide->name, ' ') }}.</p>
                 <a href="{{ route('login') }}" class="btn btn-primary w-full">Log in to book</a>
             @else
                 @can('book', $tour)
-                    <form method="POST" action="{{ route('bookings.store', $tour) }}" class="space-y-3">
-                        @csrf
+                    <form method="GET" action="{{ route('bookings.checkout', $tour) }}" class="space-y-3">
                         @if ($tour->isGroup())
                             <fieldset>
                                 <legend class="label">Choose a date</legend>
@@ -97,7 +96,7 @@
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="label" for="date">Day</label>
-                                    <input class="input" id="date" type="date" name="date" min="{{ today()->addDay()->toDateString() }}" value="{{ old('date') }}" required>
+                                    <input class="input" id="date" type="date" name="date" min="{{ today()->addDay()->toDateString() }}" max="{{ today()->addDays(config('booking.max_days_ahead'))->toDateString() }}" value="{{ old('date') }}" required>
                                 </div>
                                 <div>
                                     <label class="label" for="time">Start time</label>
@@ -113,8 +112,8 @@
                             <label class="label" for="note">Message to the guide <span class="font-normal text-stone-500">(optional)</span></label>
                             <textarea class="input" id="note" name="note" rows="2" maxlength="500" placeholder="Allergies, wishes, questions…">{{ old('note') }}</textarea>
                         </div>
-                        <button class="btn btn-primary w-full" @disabled($tour->isGroup() && $slots->isEmpty())>Request to book</button>
-                        <p class="text-xs text-stone-500">You pay only after the guide accepts. The payment is held safely until the tour has taken place.</p>
+                        <button class="btn btn-primary w-full" @disabled($tour->isGroup() && $slots->isEmpty())>Continue to price and payment</button>
+                        <p class="text-xs text-stone-500">Booked at once – no waiting for an answer. A {{ config('booking.service_fee_rate') * 100 }}% service fee is added. Your payment is held safely until the tour has taken place.</p>
                     </form>
                 @else
                     <p class="text-sm text-stone-600">Booking is available for traveller accounts.</p>

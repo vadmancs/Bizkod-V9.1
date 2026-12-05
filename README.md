@@ -1,67 +1,112 @@
 # LocaLoop (working name) — BizKod 9.1
 
-A marketplace that connects travellers with local guides. Its two ideas:
+A marketplace that connects travellers with local guides. Its three ideas:
 
-- **Matching** – a swipe screen learns what you like and sorts tours for you, and tells you why ("Because you like Wine & History").
-- **Trust** – agency-approved guides, payment held by the platform until the tour has happened, contact details shared only after payment.
+- **Matching** – a swipe screen learns what you like, sorts tours for you and says why ("Because you like Wine & History").
+- **Trust** – agency-approved guides, and both sides must prove they showed up.
+- **Protected payment** – the tourist pays when booking, the money waits at the payment provider, and the guide is paid only after the tour has really taken place.
 
-This is the **first basic demo** (hour 0 of [PLAN.md](PLAN.md)). All data is invented demo data.
+All data is invented demo data (real places, fictional people, `@example.com` e-mails).
 
-## Run it
+## Run it (XAMPP)
 
-Needs PHP 8.2+, Composer and Node.
+Needs PHP 8.2+, Composer, Node, and XAMPP's Apache + MySQL running.
 
 ```bash
 composer install
 npm install && npm run build
-cp .env.example .env && php artisan key:generate   # first time only
+cp .env.example .env && php artisan key:generate   # first time only; then fill in DB_PASSWORD
 php artisan migrate:fresh --seed                   # creates the demo data (also resets it)
-php artisan serve                                  # → http://localhost:8000
 ```
 
-Run the automated tests with `php artisan test`.
+Open **http://localhost/Bizkod/** (it forwards to `/Bizkod/public/`).
+Without Apache: `php artisan serve` and open http://localhost:8000.
+
+First time on a new machine:
+
+```bash
+# 1. A database and its own user (never use "root" from the app):
+/opt/lampp/bin/mysql -uroot -e "CREATE DATABASE localoop CHARACTER SET utf8mb4;
+  CREATE USER 'localoop'@'localhost' IDENTIFIED BY 'choose-a-password';
+  GRANT ALL ON localoop.* TO 'localoop'@'localhost';"
+# 2. Let Apache (user "daemon") write only the two folders Laravel needs:
+setfacl -R -m u:daemon:rwX -m d:u:daemon:rwX storage bootstrap/cache
+```
+
+Tests: `php artisan test` (43 tests, in-memory SQLite). To run them on MySQL too, create a
+`localoop_test` database and run `DB_CONNECTION=mysql DB_DATABASE=localoop_test php artisan test`.
 
 ### Demo accounts (password for all: `password`)
 
 | E-mail | Role | What to try |
 |---|---|---|
-| `tourist@example.com` | Traveller (new) | Onboarding → Swipe → Discover → book a tour → pay |
-| `guide@example.com` | Guide (Milica) | Requests inbox (one waiting, one to complete), create/edit tours |
-| `jovana@example.com` | Guide | A second guide, to test "another guide cannot touch my bookings" |
-| `agency@example.com`, `admin@example.com` | Agency, Admin | Can log in; their dashboards are not built yet |
+| `tourist@example.com` | Traveller (new) | Onboarding → Swipe → Discover → book and pay |
+| `guide@example.com` | Guide (Milica) | 2 upcoming bookings, 1 open dispute she can settle, history; create/edit tours |
+| `jovana@example.com`, `stefan@example.com`, `aron@example.com` | Guides | To play the guide side of a booking |
+| `admin@example.com` | Admin | Dispute list and decisions |
+| `agency@example.com` | Agency | Can log in; dashboard not built yet |
 
-### The demo path (both sides)
+## The booking and payment flow
 
-1. Log in as the tourist → pick interests → swipe a few cards → open **Discover**: the order changed.
-2. Open a tour → choose date, time and people → **Request to book**.
-3. Log in as that tour's guide (another browser/private window) → **Accept**.
-4. Back as the tourist → **My trips** → **Pay (demo)** → both sides now see "Confirmed" and each other's contact.
+Built from the team document *"Foglalási és fizetési folyamat"* (in `Documents/`).
+
+```
+booked ─▶ in progress ─▶ finished ─▶ guide paid
+  │            │             │
+  │            └──────┬──────┘
+  │                   ▼
+  ├▶ did not start ─▶ dispute ─▶ guide paid | refunded | split
+  │        └▶ guide paid | refunded
+  └▶ cancelled (money divided by the cancellation rule)
+```
+
+- **Price**: tour price + 10% service fee, shown before paying. The guide receives the full tour price.
+- **Cancel**: more than 48 h before → everything back; 24–48 h → half of the tour price; later → nothing. A guide who cancels always refunds everything, and 3 cancellations in 90 days block new bookings.
+- **Check-in**: the guide's screen shows a 6-digit code + QR that changes every 30 seconds; the tourist types or scans it. Both can press "I've arrived", which stores the time and one GPS point (within 150 m counts).
+- **Nobody checked in together?** After the time window the data decides: guide cannot prove being there → refund; both were there → refund; only the guide was there → guide is paid unless the tourist objects.
+- **During the tour**: "There is a problem" (with time and place) pauses the payout; safety reports go straight to an admin.
+- **End**: joint check-out code (complaint window 2 h) or the guide's "End tour" button (24 h; 72 h for a guide's first 3 tours). No complaint → the guide is paid automatically.
+- **Disputes**: clear cases are decided automatically ("I did not enjoy it" is not a refund reason), the guide can offer a partial refund, otherwise the admin decides: pay guide / split / refund.
+
+### Show it in 5 minutes (demo mode)
+
+`BOOKING_DEMO_MODE=true` in `.env` shortens the timers (complaint window 30–90 s, check-in window 60 s), adds a **"Start this tour now"** button and lets you pick a simulated GPS position. Use two browser windows (one private) and keep the booking page open in both – the pages refresh themselves.
+
+1. **Normal tour** – tourist books and pays → *Start this tour now* → guide opens the booking, presses *I've arrived* → tourist types the code → at the end types the check-out code → 30 s later: "Completed – guide paid".
+2. **Guide does not come** – tourist books → *Start this tour now* → tourist presses *I've arrived* → after 60 s: "Refunded" automatically.
+3. **Dispute** – check in as in 1 → tourist: *There is a problem → The guide left me* → guide: *End tour* → payout locked → log in as admin → *Disputes* → decide.
+
+On a real server set `BOOKING_DEMO_MODE=false` and run the scheduler (`php artisan schedule:work`, or cron with `schedule:run`) so the timers fire even when nobody has a page open.
 
 ## What is built / not built yet
 
-| Built | Not yet (see PLAN.md) |
+| Built | Not yet |
 |---|---|
-| Sign-up/login with 4 roles (tourist and guide can self-register) | Agency dashboard (own tours, badge applications) |
-| Discover: world map, search, filters, tabs for tours / guides / places | Admin panel |
-| Swipe deck + rule-based recommender with explanations | Private "request → offer" chat with the guide |
-| Tour, guide and place pages | Reviews after a tour (ratings are seeded) |
-| Guide: profile, create/edit tours, dates for group tours | Photo uploads (colour covers are placeholders) |
-| Booking: request → accept → simulated payment → complete | Real payments, e-mails, password reset, 2FA |
-| "My data": consent switch, taste profile, export, delete account | Offline mode for the installed app (PWA) |
+| Sign-up/login with 4 roles | Agency dashboard (own tours, badge applications) |
+| Discover: world map, search, filters, pages; tours / guides / places | Custom offers (document 1b) and "guide approves each booking" (1c) |
+| Swipe deck + rule-based recommender with explanations | Rescheduling instead of cancelling |
+| Guide: profile, create/edit tours, dates for group tours | Video call / in-app photo when the guide cannot be found (goes to the admin instead) |
+| Booking flow above: pay, cancel, check-in/out codes, timers, disputes, admin decision | Chat with contact filter, reminders, e-mails |
+| Evidence log on every booking; GPS points deleted 30 days after closing | Real Stripe Connect (the gateway interface is Stripe-shaped: charge / transfer / refund) |
+| "My data": consent switch, taste profile, export, delete account | Reviews, photo uploads, coupons from a guarantee fund, password reset, 2FA |
 
 ## How it is organised
 
 ```
-app/Services/RecommendationService.php   the "algorithm" – read this first
-app/Services/BookingService.php          booking state machine (pending → accepted → paid → completed)
+app/Services/RecommendationService.php   the recommendation "algorithm"
+app/Services/Booking/Lifecycle.php       the booking state machine – read this first
+app/Services/Booking/BookingService.php  book + pay, cancel
+app/Services/Booking/TripService.php     arrive, check in, report a problem, end the tour
+app/Services/Booking/DisputeService.php  complaints, offers, admin decisions
+app/Services/Booking/Settlement.php      who gets how much
+app/Services/Booking/Deadlines.php       the timers
+app/Services/Booking/CheckCode.php       the rotating 6-digit / QR code
 app/Services/Payments/                   PaymentGateway interface + simulated gateway
 app/Policies/                            who may do what with a tour / booking
-app/Http/Requests/                       validation of every form
-app/Http/Middleware/SecurityHeaders.php  Content-Security-Policy and friends
-config/recommendation.php                all weights of the recommender in one place
-config/marketplace.php                   platform fee (15%), languages
-database/seeders/DemoSeeder.php          the demo data
-tests/Feature/                           28 tests: booking flow, recommender, security rules
+config/booking.php                       every rule and time limit of the flow in one place
+config/recommendation.php                all weights of the recommender
+database/seeders/                        demo data (41 cities, 124 places, 144 tours, 73 guides, 79 bookings)
+tests/Feature/                           43 tests: booking flow, recommender, security rules
 ```
 
 ## Security and data protection
@@ -71,39 +116,30 @@ tests/Feature/                           28 tests: booking flow, recommender, se
 | Stolen passwords | Hashed with bcrypt; min. 10 characters with mixed case and a number; in production also checked against known breaches |
 | Password guessing | 5 login attempts per minute per e-mail + IP (Laravel Fortify) |
 | Becoming admin | Role is never taken from a form: registration only allows tourist/guide, and `role` is not mass-assignable |
-| Touching other people's data | Policies on every tour and booking action; tests prove a stranger gets "403 Forbidden" |
-| Cross-site scripting (XSS) | All output escaped by Blade; JavaScript builds pages with `textContent`; strict Content-Security-Policy (no inline scripts, no CDNs, no `eval`) |
-| Forged requests (CSRF) | CSRF token on every form and fetch call |
+| Touching other people's data | Policies on every tour, booking and dispute action; tests prove a stranger gets "403 Forbidden" |
+| Cross-site scripting (XSS) | All output escaped; JavaScript only uses `textContent`; strict Content-Security-Policy (no inline scripts, no CDNs, no `eval`) |
+| Forged requests (CSRF) | CSRF token on every form and fetch call; the QR link only pre-fills the code, a button press is still needed |
 | SQL injection | Only Eloquent / parameter binding; every filter is validated first |
-| Overselling, double payment | Status changes run in a database transaction with row locks; one payment per booking enforced by the database |
-| Abuse / scraping | Separate rate limits for swiping, booking and sensitive actions |
+| Double payout, overselling | Every status change runs in a transaction on a locked row; a payment can be settled exactly once |
+| Faking "we met" | The code is signed with the app key, bound to one booking and one purpose, changes every 30 s, is shown only to the guide, and guessing is rate-limited (10 tries/min) |
+| Faked GPS | A GPS point alone never decides a conflict in the guide's favour – those cases go to a person |
+| Abuse / scraping | Separate rate limits for swiping, booking, codes and sensitive actions |
 | Clickjacking, sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, HSTS on HTTPS |
 | Session theft | Encrypted, HTTP-only, same-site cookies; session ID renewed at login |
-| Card data | None is collected. Payments are simulated behind an interface that a real provider can replace |
-| Privacy (GDPR) | Behaviour is tracked only after opt-in; users can see the profile built about them, switch it off (which erases it), download their data and delete their account |
-| Contact details | A guide's and tourist's e-mail are shown to each other only after payment |
-| Leaking source/.env through XAMPP | Root `.htaccess` sends everything to `/public` (not yet tested on Apache – use `php artisan serve`) |
+| Card data | None is collected; payments are simulated behind an interface |
+| Location privacy | No tracking: one GPS point per button press, only if shared; only the distance is shown to the other side; deleted 30 days after the booking closes |
+| Privacy (GDPR) | Behaviour tracked only after opt-in; users can see their profile, switch it off (erases it), download their data, delete their account |
+| Contact details | E-mail addresses are visible only to the two people on a paid booking |
+| Leaking `.env` / source through XAMPP | Root `.htaccess` forwards every address into `/public`; tested: `/Bizkod/.env` and `/Bizkod/.git/config` answer 404 |
+| Database access | The app uses its own MySQL user limited to its own database, not `root` |
+| Demo shortcuts | "Start this tour now" and simulated GPS exist only when `BOOKING_DEMO_MODE=true` and never in production |
 
 Before presenting: set `APP_DEBUG=false` in `.env` so error pages never show internals.
 
-## Switching from SQLite to MySQL (XAMPP)
-
-The demo runs on SQLite so it works without starting a database server. To use MySQL:
-start it (`sudo /opt/lampp/lampp startmysql`), create a database and a **dedicated user** (not `root`), then in `.env` set
-
-```
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_DATABASE=localoop
-DB_USERNAME=localoop
-DB_PASSWORD=<a strong password>
-```
-
-and run `php artisan migrate:fresh --seed`. Not yet tested against XAMPP's MariaDB 10.4.
-
 ## Simplifications made on purpose (and the next step for each)
 
-- **Recommender scores everything in PHP** – fine for hundreds of items; next: precompute per-user candidates in a queue, then add "people who booked X also booked Y".
-- **One time zone** (`Europe/Belgrade`) – next: store UTC and show each city's local time.
-- **Private tours**: the tourist proposes any future date – next: guide's weekly availability calendar.
-- **No pagination** on Discover (max 60 results per tab).
+- **Timers also run when a booking page is open**, so the demo works without the scheduler. Production: scheduler only.
+- **Recommender scores everything in PHP** – fine for hundreds of items; next: precompute in a queue, then "people who booked X also booked Y".
+- **One time zone** (`Europe/Belgrade`) – next: store UTC, show each city's local time.
+- **Private tours**: any free future time within 60 days – next: the guide's weekly availability calendar.
+- **Scanning the QR** opens a link with the phone's own camera app; this needs the site on HTTPS and reachable from the phone. On one laptop, type the 6 digits.

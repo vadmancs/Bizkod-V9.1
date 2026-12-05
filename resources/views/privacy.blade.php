@@ -1,6 +1,7 @@
 <x-layout title="My data">
     <h1 class="mb-4 text-2xl font-extrabold tracking-tight">My data &amp; privacy</h1>
 
+    <div class="grid items-start gap-4 lg:grid-cols-2">
     <section class="card space-y-3 p-5">
         <h2 class="text-lg font-bold">Personal recommendations</h2>
         <p class="text-sm text-stone-600">
@@ -17,7 +18,7 @@
     </section>
 
     @if ($user->personalization_consent)
-        <section class="card mt-4 space-y-3 p-5">
+        <section class="card space-y-3 p-5 lg:row-span-3">
             <h2 class="text-lg font-bold">What we think you like</h2>
             <p class="text-sm text-stone-600">This is the whole “algorithm”: a score per topic. Likes raise it, skips lower it, and old activity slowly fades.</p>
             @forelse ($taste as $row)
@@ -32,13 +33,13 @@
         </section>
     @endif
 
-    <section class="card mt-4 space-y-3 p-5">
+    <section class="card space-y-3 p-5">
         <h2 class="text-lg font-bold">Download my data</h2>
         <p class="text-sm text-stone-600">Everything we store about you, as a JSON file.</p>
         <a href="{{ route('privacy.export') }}" class="btn">Download</a>
     </section>
 
-    <section class="card mt-4 space-y-3 border-rose-200 p-5">
+    <section class="card space-y-3 border-rose-200 p-5">
         <h2 class="text-lg font-bold text-rose-800">Delete my account</h2>
         <p class="text-sm text-stone-600">This permanently removes your account, bookings and history. It cannot be undone.</p>
         <form method="POST" action="{{ route('privacy.destroy') }}" class="flex flex-wrap items-end gap-3">
@@ -50,4 +51,5 @@
             <button class="btn btn-danger">Delete account</button>
         </form>
     </section>
+    </div>
 </x-layout>

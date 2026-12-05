@@ -2,20 +2,28 @@
 
 namespace Database\Seeders;
 
-use App\Enums\BookingStatus;
+use App\Enums\ComplaintReason;
 use App\Enums\InteractionAction;
 use App\Enums\UserRole;
 use App\Models\Agency;
 use App\Models\Badge;
+use App\Models\Booking;
 use App\Models\City;
 use App\Models\Country;
 use App\Models\PointOfInterest;
 use App\Models\Tag;
 use App\Models\Tour;
 use App\Models\User;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\CheckCode;
+use App\Services\Booking\Deadlines;
+use App\Services\Booking\DisputeService;
+use App\Services\Booking\TripService;
 use App\Services\RecommendationService;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -27,6 +35,54 @@ use Illuminate\Support\Str;
  */
 class DemoSeeder extends Seeder
 {
+    /** Guide headlines, tour titles and tour openings for the generated world tours, by main tag. */
+    private const HEADLINES = [
+        'Food' => 'Food walks with a {city} local', 'Wine' => 'Wine stories from {city}', 'History' => 'History walks through {city}',
+        'Architecture' => 'The architecture of {city}, up close', 'Art' => 'Art and artists of {city}', 'Nightlife' => '{city} after dark',
+        'Nature' => 'Green corners of {city}', 'Cycling' => '{city} by bike', 'Photography' => 'Photo walks in {city}',
+        'Family' => 'Family-friendly {city}', 'Crafts' => 'Makers and workshops of {city}', 'Music' => 'Live music in {city}',
+        'Markets' => 'Market mornings in {city}', 'Hidden gems' => 'The {city} that tourists miss', 'Coffee' => 'Coffee culture in {city}',
+        'Spiritual' => 'Sacred places of {city}',
+    ];
+
+    private const TITLES = [
+        'Food' => ['{poi}: Eat Like a Local', 'A Food Walk around {poi}'],
+        'Wine' => ['Wine Tasting at {poi}', '{poi}: a Wine Evening'],
+        'History' => ['The Stories of {poi}', '{poi} with a History Buff'],
+        'Architecture' => ['{poi}: Architecture Up Close', 'Details You Miss at {poi}'],
+        'Art' => ['Art Walk: {poi}', '{poi} with a Local Artist'],
+        'Nightlife' => ['{poi} After Dark', 'A Night Out around {poi}'],
+        'Nature' => ['{poi}: a Green Escape', 'A Slow Walk in {poi}'],
+        'Cycling' => ['Bike Ride to {poi}', '{city} by Bike: {poi}'],
+        'Photography' => ['Photo Walk at {poi}', 'Golden Hour at {poi}'],
+        'Family' => ['{poi} with Kids', 'Family Morning at {poi}'],
+        'Crafts' => ['Meet the Makers at {poi}', 'Hands-on at {poi}'],
+        'Music' => ['Live Music Night at {poi}', 'The Sound of {city}: {poi}'],
+        'Markets' => ['{poi}: a Market Morning', 'Shop and Taste at {poi}'],
+        'Hidden gems' => ['Secret Corners of {poi}', '{poi}: What Tourists Miss'],
+        'Coffee' => ['Coffee Culture at {poi}', 'A Slow Coffee Morning: {poi}'],
+        'Spiritual' => ['{poi} in Silence', 'Sacred Places: {poi}'],
+    ];
+
+    private const PITCHES = [
+        'Food' => 'We taste our way through the neighbourhood: small family places, no tourist menus.',
+        'Wine' => 'A relaxed tasting with someone who knows the winemakers by first name.',
+        'History' => 'Forget the dates: I tell the stories of the people who lived here.',
+        'Architecture' => 'I show you how to read a building – and the details most people walk past.',
+        'Art' => 'We visit studios and walls, and I introduce you to the people who make the art.',
+        'Nightlife' => 'An evening the way locals do it, in places you would not find alone.',
+        'Nature' => 'A slow, green break from the city noise, at an easy pace.',
+        'Cycling' => 'An easy ride on quiet paths; bikes and helmets are included.',
+        'Photography' => 'I take you to the best light and angles – any camera or phone will do.',
+        'Family' => 'Short distances, lots of stops and stories that children enjoy too.',
+        'Crafts' => 'Meet the makers in their workshops and try it with your own hands.',
+        'Music' => 'A night of live music where the locals go, with the stories behind the songs.',
+        'Markets' => 'We shop like locals, taste as we go and I teach you how to pick the good stuff.',
+        'Hidden gems' => 'The corners I show my own friends when they visit.',
+        'Coffee' => 'A slow morning of good coffee and the culture around it.',
+        'Spiritual' => 'A quiet visit, early, before the crowds, with time to simply sit.',
+    ];
+
     /** @var array<string, Tag> */
     private array $tags = [];
 
@@ -39,15 +95,31 @@ class DemoSeeder extends Seeder
     /** @var array<string, User> */
     private array $guides = [];
 
-    public function run(BookingService $bookings, RecommendationService $recommendations): void
+    private ?string $passwordHash = null;
+
+    public function __construct(
+        private readonly BookingService $bookings,
+        private readonly TripService $trips,
+        private readonly DisputeService $disputes,
+        private readonly Deadlines $deadlines,
+        private readonly CheckCode $codes,
+        private readonly RecommendationService $recommendations,
+    ) {}
+
+    public function run(): void
     {
+        mt_srand(91);   // the same "random" demo data on every machine
+
         $this->seedTags();
         $this->seedGeography();
         $this->seedPlaces();
         $agencies = $this->seedAccountsAndAgencies();
         $this->seedGuides($agencies);
         $this->seedTours($agencies);
-        $this->seedActivity($bookings, $recommendations);
+        $this->seedWorld($agencies);
+        $this->seedActivity();
+
+        mt_srand();
     }
 
     private function seedTags(): void
@@ -136,6 +208,8 @@ class DemoSeeder extends Seeder
         foreach ([
             ['Panonija Tours', 'agency@example.com', 'A licensed Novi Sad agency that checks and trains local hosts.'],
             ['Subotica Heritage Guides', 'heritage@example.com', 'An association of licensed guides specialised in Art Nouveau heritage.'],
+            ['Old World Walks', 'oldworld@example.com', 'A European network that checks the licences and references of city guides.'],
+            ['Open Road Collective', 'openroad@example.com', 'An international agency that trains and vouches for local hosts outside Europe.'],
         ] as [$name, $email, $description]) {
             $agency = new Agency(['name' => $name, 'description' => $description]);
             $agency->user_id = $this->user($name, $email, UserRole::Agency)->id;
@@ -222,58 +296,245 @@ class DemoSeeder extends Seeder
                 $tour->stops()->attach($this->places[$stop]->id, ['position' => $position]);
             }
 
-            // Group tours run on fixed dates: four upcoming starts each.
-            if ($type === 'group') {
-                foreach ([2, 5, 9, 14] as $n => $days) {
-                    $tour->slots()->create([
-                        'starts_at' => now()->addDays($days + $index % 3)->setTime([10, 17, 10, 15][$n], 0),
-                        'capacity' => $max,
-                    ]);
+            $this->addSlots($tour, $index);
+        }
+    }
+
+    /** Group tours run on fixed dates: four upcoming starts each. */
+    private function addSlots(Tour $tour, int $seed): void
+    {
+        if (! $tour->isGroup()) {
+            return;
+        }
+
+        foreach ([2, 5, 9, 14] as $n => $days) {
+            $tour->slots()->create([
+                'starts_at' => now()->addDays($days + $seed % 3)->setTime([10, 17, 10, 15][$n], 0),
+                'capacity' => $tour->max_group_size,
+            ]);
+        }
+    }
+
+    /**
+     * The rest of the world: real cities and places from data/world.php, with
+     * two invented guides and four generated tours per city.
+     *
+     * @param  array<string, Agency>  $agencies
+     */
+    private function seedWorld(array $agencies): void
+    {
+        $agencies = array_values($agencies);
+        $n = 0;
+
+        foreach (require __DIR__.'/data/world.php' as [$countryName, $code, $priceLevel, $language, $firstNames, $lastNames, $cities]) {
+            $country = Country::firstOrCreate(['code' => $code], ['name' => $countryName]);
+
+            foreach ($cities as $c => [$cityName, $lat, $lng, $places]) {
+                $city = $this->cities[$cityName] = $country->cities()->create(['name' => $cityName, 'lat' => $lat, 'lng' => $lng]);
+
+                $cityPlaces = [];
+                foreach ($places as [$name, $placeLat, $placeLng, $tags, $description]) {
+                    $place = PointOfInterest::create(['city_id' => $city->id, 'name' => $name, 'lat' => $placeLat, 'lng' => $placeLng, 'description' => $description]);
+                    $place->tags()->attach($this->tagIds($tags));
+                    $cityPlaces[] = [$place, $tags];
                 }
+
+                $guides = [];
+                foreach ([0, 1] as $g) {
+                    $n++;
+                    $name = $firstNames[($c * 2 + $g) % 4].' '.$lastNames[($c * 3 + $g + 1) % 4];
+                    $mainTag = $cityPlaces[$g][1][0];
+
+                    $user = $this->user($name, Str::slug($name, '.').".{$n}@example.com", UserRole::Guide, bio: [
+                        "I have lived in {$cityName} all my life and love showing visitors the places I go to myself.",
+                        "I moved to {$cityName} to study and never left. My tours are relaxed, with time for questions.",
+                        "Born in {$cityName}. I guide at weekends because my city deserves better than a checklist.",
+                    ][$n % 3]);
+                    $profile = $user->guideProfile()->make([
+                        'city_id' => $city->id,
+                        'headline' => str_replace('{city}', $cityName, self::HEADLINES[$mainTag]),
+                        'languages' => array_values(array_unique(['English', $language])),
+                        'years_experience' => mt_rand(1, 12),
+                    ]);
+                    $profile->rating_avg = 4.2 + mt_rand(0, 8) / 10;
+                    $profile->rating_count = mt_rand(4, 180);
+                    $profile->save();
+
+                    if ($n % 3 === 0) {
+                        Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$n % count($agencies)]->id, 'granted_at' => now()->subMonths(mt_rand(1, 18))]);
+                    }
+                    $guides[] = $user;
+                }
+
+                // One tour per place…
+                $base = [12, 22, 35][$priceLevel - 1];
+                foreach ($cityPlaces as $i => [$place, $tags]) {
+                    $group = ($i + $c) % 2 === 1;
+                    $perPerson = $base + mt_rand(0, 3) * [3, 5, 8][$priceLevel - 1];
+
+                    $this->generatedTour($guides[$i % 2], $city, [
+                        'title' => str_replace(['{poi}', '{city}'], [$place->name, $cityName], self::TITLES[$tags[0]][($n + $i) % 2]),
+                        'description' => self::PITCHES[$tags[0]].' '.$place->description,
+                        'type' => $group ? 'group' : 'private',
+                        'duration_minutes' => [120, 150, 180, 240][($n + $i) % 4],
+                        'price_cents' => ($group ? $perPerson : (int) (round($perPerson * 3.5 / 5) * 5)) * 100,
+                        'max_group_size' => $group ? 10 : 6,
+                    ], $tags, [$place], $n + $i);
+                }
+
+                // …and one "best of" day that visits all three.
+                $names = array_map(fn (array $entry) => $entry[0]->name, $cityPlaces);
+                $this->generatedTour($guides[1], $city, [
+                    'title' => "{$cityName} in a Day with a Local",
+                    'description' => "The essentials and my personal favourites in one relaxed day: {$names[0]}, {$names[1]} and {$names[2]} – with time for coffee and questions.",
+                    'type' => 'private',
+                    'duration_minutes' => 300,
+                    'price_cents' => $base * 6 * 100,
+                    'max_group_size' => 6,
+                ], ['History', 'Hidden gems', 'Photography'], array_column($cityPlaces, 0), $n);
             }
         }
     }
 
     /**
-     * Invented travellers who liked and booked things, so "popular" has a
-     * meaning and the demo guide has requests waiting in the inbox.
+     * @param  array<string, mixed>  $attributes
+     * @param  list<string>  $tags
+     * @param  list<PointOfInterest>  $stops
      */
-    private function seedActivity(BookingService $bookings, RecommendationService $recommendations): void
+    private function generatedTour(User $guide, City $city, array $attributes, array $tags, array $stops, int $seed): void
     {
-        $travellers = collect(['Hannah Weber', 'Tom Baker', 'Sofia Rossi', 'Péter Nagy', 'Camille Laurent'])
-            ->map(fn (string $name) => $this->user($name, Str::slug($name, '.').'@example.com', UserRole::Tourist));
+        $tour = new Tour($attributes + ['city_id' => $city->id, 'languages' => $guide->guideProfile->languages, 'status' => 'published']);
+        $tour->guide_id = $guide->id;
+        $tour->save();
 
+        $tour->tags()->attach($this->tagIds($tags));
+        foreach ($stops as $position => $stop) {
+            $tour->stops()->attach($stop->id, ['position' => $position]);
+        }
+        $this->addSlots($tour, $seed);
+    }
+
+    /**
+     * Invented travellers who liked and booked things, so "popular" means
+     * something, guides have a history, and every booking state can be seen.
+     * Past bookings are made with the real services while the clock is moved
+     * back, so the demo data follows exactly the same rules as real use.
+     */
+    private function seedActivity(): void
+    {
+        $travellers = collect([
+            'Hannah Weber', 'Tom Baker', 'Sofia Rossi', 'Péter Nagy', 'Camille Laurent', 'Noah Jensen', 'Aiko Mori', 'Lucas Meyer',
+            'Emma Lindqvist', 'Mateo Vargas', 'Zofia Kowalska', 'Daniel Cohen', 'Ingrid Olsen', 'Rafael Costa', 'Mei Chen', 'Oscar Berg',
+            'Layla Haddad', 'Viktor Popov', 'Grace Murphy', 'Elias Koch', 'Nora Virtanen', 'Samir Patel', 'Clara Dupont', 'Jonas Peters',
+            'Alba Moreno', 'Felix Brandt', 'Isla Campbell', 'Kenji Ito', 'Mira Novak', 'Theo Lambert',
+        ])->map(fn (string $name) => $this->user($name, Str::slug($name, '.').'@example.com', UserRole::Tourist));
+
+        // Likes: what makes some tours and places "popular".
         $items = Tour::with('tags')->get()->toBase()->merge(PointOfInterest::with('tags')->get());
-
-        // Deterministic "random" likes: the same demo data on every machine.
-        mt_srand(91);
         foreach ($travellers as $traveller) {
-            foreach ($items->random(9) as $item) {
-                $recommendations->record($traveller, $item, InteractionAction::Like);
+            foreach ($items->random(14) as $item) {
+                $this->recommendations->record($traveller, $item, InteractionAction::Like);
             }
         }
-        mt_srand();
 
-        $breakfast = Tour::where('title', 'Novi Sad Market Breakfast & Home Cooking')->firstOrFail();
+        // Seventy past bookings, one per day, with a realistic mix of endings.
+        $privateTours = Tour::where('type', 'private')->with('guide')->orderBy('id')->get();
+        for ($i = 0; $i < 70; $i++) {
+            $outcome = match (true) {
+                $i % 12 === 5 => 'guide_no_show',
+                $i % 12 === 9 => 'cancelled',
+                $i % 17 === 11 => 'tourist_no_show',
+                default => 'completed',
+            };
+            $this->pastBooking($travellers[$i % 30], $privateTours[($i * 7) % $privateTours->count()], now()->subDays($i + 3)->setTime(10 + $i % 6, 0), $outcome);
+        }
+
+        $breakfast = Tour::where('title', 'Novi Sad Market Breakfast & Home Cooking')->with('guide')->firstOrFail();
         $tasting = Tour::where('title', 'Old Town Bites: a Tasting Walk')->with('slots')->firstOrFail();
+        $photoWalk = Tour::where('title', 'Sunset Photo Walk on Petrovaradin Fortress')->with('guide')->firstOrFail();
+        $cellar = Tour::where('title', 'Private Cellar Dinner with the Winemaker')->with('guide')->firstOrFail();
 
-        // 1) A new request waiting for the demo guide.
-        $bookings->request($travellers[0], $breakfast, 2, startsAt: now()->addDays(6)->setTime(9, 0), note: 'We are vegetarian – is that OK?');
+        // The demo guide (guide@example.com): a short history…
+        foreach ([20, 13, 9, 6] as $n => $daysAgo) {
+            $this->pastBooking($travellers[10 + $n], $breakfast, now()->subDays($daysAgo)->setTime(7, 0), 'completed');
+        }
+        // …two upcoming bookings…
+        $this->bookings->book($travellers[0], $breakfast, 2, startsAt: now()->addDays(4)->setTime(9, 0), note: 'We are vegetarian – is that OK?');
+        $this->bookings->book($travellers[1], $tasting, 3, slot: $tasting->slots[1]);
+        // …and one open dispute that she and the tourist can still settle themselves.
+        $this->pastBooking($travellers[2], $breakfast, now()->subDays(2)->setTime(7, 0), 'dispute_shorter');
 
-        // 2) An accepted group booking waiting for payment.
-        $bookings->accept($bookings->request($travellers[1], $tasting, 3, slot: $tasting->slots[1]));
+        // For the admin screen: one case only a person can decide, and one already closed.
+        $this->pastBooking($travellers[3], $photoWalk, now()->subDay()->setTime(7, 0), 'dispute_not_found');
+        $this->pastBooking($travellers[4], $cellar, now()->subDays(5)->setTime(7, 0), 'settled_half');
+    }
 
-        // 3) A paid tour that already took place, so the guide can try "Mark as completed".
-        $past = $bookings->pay($bookings->accept(
-            $bookings->request($travellers[2], $breakfast, 4, startsAt: now()->addDay()->setTime(9, 0))
-        ));
-        $past->update(['starts_at' => now()->subDays(2)->setTime(9, 0)]);
-        assert($past->status === BookingStatus::Paid);
+    /** Walk one booking through its life while the clock is set to the past. */
+    private function pastBooking(User $tourist, Tour $tour, CarbonInterface $start, string $outcome): void
+    {
+        $guide = $tour->guide;
+
+        Carbon::setTestNow($start->copy()->subDays(6));
+        $booking = $this->bookings->book($tourist, $tour, 2, startsAt: $start);
+        $near = [$booking->meeting_lat + 0.0002, $booking->meeting_lng];
+
+        if ($outcome === 'cancelled') {
+            Carbon::setTestNow($start->copy()->subDays(3));
+            $this->bookings->cancelByTourist($booking);
+            Carbon::setTestNow();
+
+            return;
+        }
+
+        // At the meeting point, five minutes early.
+        Carbon::setTestNow($start->copy()->subMinutes(5));
+        if ($outcome !== 'guide_no_show') {
+            $this->trips->arrive($booking, $guide, ...$near);
+        }
+        if ($outcome !== 'tourist_no_show') {
+            $this->trips->arrive($booking, $tourist, ...$near);
+        }
+
+        if ($outcome === 'dispute_not_found') {
+            Carbon::setTestNow($start->copy()->addMinutes(1));
+            $this->trips->cantFindGuide($booking, $tourist);
+        } elseif (in_array($outcome, ['guide_no_show', 'tourist_no_show'], true)) {
+            // Nobody checks in together: the timers decide.
+            Carbon::setTestNow($start->copy()->addSeconds(config('booking.checkin_closes_after') + 60));
+            $this->deadlines->process($booking);
+            Carbon::setTestNow(now()->addSeconds(config('booking.noshow_objection') + 60));
+            $this->deadlines->process($booking);
+        } else {
+            $this->trips->checkIn($booking, $tourist, $this->codes->current($booking, CheckCode::CHECK_IN));
+
+            if ($outcome === 'completed') {
+                Carbon::setTestNow($booking->ends_at);
+                $this->trips->checkOut($booking, $tourist, $this->codes->current($booking, CheckCode::CHECK_OUT));
+                Carbon::setTestNow(now()->addSeconds(config('booking.complaint_window.qr') + 60));
+                $this->deadlines->process($booking);
+            } else {
+                // The guide ends the tour far too early and the tourist complains.
+                Carbon::setTestNow($start->copy()->addMinutes(55));
+                $this->trips->endByGuide($booking, $guide, ...$near);
+                Carbon::setTestNow(now()->addSeconds(10));
+                $this->disputes->fileComplaint($booking, $tourist, ComplaintReason::Shorter, 'We booked '.$tour->durationLabel().' but the guide said goodbye after less than an hour.');
+
+                if ($outcome === 'settled_half') {
+                    $this->disputes->offerRefund($booking, $guide, 50);
+                    $this->disputes->acceptOffer($booking, $tourist);
+                }
+            }
+        }
+
+        Carbon::setTestNow();
     }
 
     private function user(string $name, string $email, UserRole $role, ?string $bio = null, bool $onboarded = true): User
     {
-        $user = new User(['name' => $name, 'email' => $email, 'password' => 'password', 'bio' => $bio]);
+        // Hash the shared demo password once instead of once per account (much faster seeding).
+        $this->passwordHash ??= Hash::make('password');
+
+        $user = new User(['name' => $name, 'email' => $email, 'password' => $this->passwordHash, 'bio' => $bio]);
         $user->role = $role;
         $user->email_verified_at = now();
         $user->personalization_consent = $onboarded && $role === UserRole::Tourist;

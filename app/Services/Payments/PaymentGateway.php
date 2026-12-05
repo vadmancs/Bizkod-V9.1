@@ -6,17 +6,24 @@ use App\Models\Booking;
 use App\Models\Payment;
 
 /**
- * The booking logic only talks to this interface. Today it is bound to the
- * simulated gateway; a real provider (e.g. Stripe Connect) can replace it
- * in AppServiceProvider without touching BookingService.
+ * The booking logic only talks to this interface. It has the same three steps
+ * as Stripe Connect's "separate charges and transfers":
+ *
+ *   charge   – take the money from the tourist; it waits at the provider
+ *   transfer – later, send (part of) it on to the guide
+ *   refund   – or send (part of) it back to the tourist
+ *
+ * Today it is bound to the simulated gateway; a Stripe gateway can replace it
+ * in AppServiceProvider without touching the booking services.
  */
 interface PaymentGateway
 {
-    /** Take the money from the tourist and hold it. Returns the provider's reference. */
+    /** Returns the provider's reference for the charge. */
     public function charge(Booking $booking): string;
 
-    /** Pay the guide (total minus platform fee) after the tour. */
-    public function release(Payment $payment): void;
+    public function transfer(Payment $payment, int $cents): void;
+
+    public function refund(Payment $payment, int $cents): void;
 
     public function name(): string;
 }

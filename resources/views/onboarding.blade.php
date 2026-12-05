@@ -1,6 +1,6 @@
 <x-layout title="Welcome">
     <div class="card p-6">
-        <h1 class="text-2xl font-extrabold">Hi {{ $user->name }} 👋 What do you enjoy?</h1>
+        <h1 class="text-3xl font-extrabold">Hi {{ $user->name }} 👋 What do you enjoy?</h1>
         <p class="mt-1 text-stone-600">Pick a few interests so the first suggestions already fit you. You can skip this.</p>
 
         <form method="POST" action="{{ route('onboarding.store') }}" class="mt-6 space-y-6">

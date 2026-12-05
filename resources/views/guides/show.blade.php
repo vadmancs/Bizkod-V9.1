@@ -1,4 +1,4 @@
-<x-layout :title="$guide->name" :wide="true">
+<x-layout :title="$guide->name">
     @php $profile = $guide->guideProfile; @endphp
     <div class="card flex flex-col gap-5 p-6 sm:flex-row">
         <div class="cover-{{ $guide->id % 6 }} flex size-24 shrink-0 items-center justify-center rounded-full text-4xl font-extrabold text-white">{{ mb_substr($guide->name, 0, 1) }}</div>
@@ -13,6 +13,9 @@
                 @empty
                     <span class="chip">Independent local host</span>
                 @endforelse
+                @if ($cancellations > 0)
+                    <span class="chip chip-warn">⚠ Cancelled {{ $cancellations }} {{ Str::plural('booking', $cancellations) }} in the last {{ config('booking.guide_cancellation_limit.days') }} days</span>
+                @endif
             </div>
             @if ($guide->bio)
                 <p class="mt-4 max-w-2xl leading-relaxed text-stone-800">{{ $guide->bio }}</p>
@@ -21,7 +24,7 @@
     </div>
 
     <h2 class="mt-8 mb-3 text-xl font-bold">Tours with {{ Str::before($guide->name, ' ') }}</h2>
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         @forelse ($tours as $tour)
             <x-tour-card :tour="$tour" />
         @empty

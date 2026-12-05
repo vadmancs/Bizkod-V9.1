@@ -2,73 +2,115 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ComplaintReason;
 use App\Exceptions\BookingException;
-use App\Http\Requests\StoreBookingRequest;
+use App\Http\Controllers\Concerns\HandlesBookingActions;
+use App\Http\Requests\BookingRequest;
 use App\Models\Booking;
 use App\Models\Tour;
-use App\Services\BookingService;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\Deadlines;
+use App\Services\Booking\TripService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
-/** The tourist's side of a booking: ask, pay, cancel. */
+/** The tourist's bookings: price summary, book and pay, list, detail, cancel. */
 class BookingController extends Controller
 {
+    use HandlesBookingActions;
+
     public function __construct(private readonly BookingService $bookings) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, Deadlines $deadlines): View
     {
+        $deadlines->process();
+
         return view('bookings.index', [
-            'bookings' => $request->user()->bookings()
-                ->with(['tour.city', 'tour.guide', 'payment'])
-                ->latest()->get(),
+            'bookings' => $request->user()->bookings()->with(['tour.city', 'tour.guide', 'payment'])->latest('starts_at')->get(),
         ]);
     }
 
-    public function store(StoreBookingRequest $request, Tour $tour): RedirectResponse
+    /** Step 1: show the full price (tour + service fee) before any money moves. */
+    public function checkout(BookingRequest $request, Tour $tour): View|RedirectResponse
     {
-        $data = $request->validated();
+        $slot = $request->slot();
+        $startsAt = $slot?->starts_at ?? $request->startsAt();
 
-        try {
-            $this->bookings->request(
-                tourist: $request->user(),
-                tour: $tour,
-                people: (int) $data['people'],
-                slot: isset($data['tour_slot_id']) ? $tour->slots()->find($data['tour_slot_id']) : null,
-                startsAt: isset($data['date'], $data['time']) ? Carbon::createFromFormat('Y-m-d H:i', $data['date'].' '.$data['time']) : null,
-                note: $data['note'] ?? null,
-            );
-        } catch (BookingException $e) {
-            return back()->withInput()->withErrors(['booking' => $e->getMessage()]);
+        if ($startsAt === null) {
+            return back()->withInput()->withErrors(['booking' => 'Please choose a date and time.']);
         }
 
-        return redirect()->route('bookings.index')->with('status', 'Request sent! The guide will answer soon.');
+        return view('bookings.checkout', [
+            'tour' => $tour->load(['city.country', 'guide']),
+            'input' => $request->validated(),
+            'startsAt' => $startsAt,
+            'quote' => $this->bookings->quote($tour, (int) $request->validated('people')),
+            'meeting' => $tour->meetingPoint(),
+        ]);
     }
 
-    public function pay(Booking $booking): RedirectResponse
+    /** Step 2: pay. The booking exists only if the payment worked. */
+    public function store(BookingRequest $request, Tour $tour): RedirectResponse
     {
-        Gate::authorize('manageAsTourist', $booking);
+        try {
+            $booking = $this->bookings->book(
+                tourist: $request->user(),
+                tour: $tour,
+                people: (int) $request->validated('people'),
+                slot: $request->slot(),
+                startsAt: $request->startsAt(),
+                note: $request->validated('note'),
+            );
+        } catch (BookingException $e) {
+            return redirect()->route('tours.show', $tour)->withErrors(['booking' => $e->getMessage()]);
+        }
 
-        return $this->attempt(fn () => $this->bookings->pay($booking), 'Payment received (simulated). Your tour is confirmed!');
+        return redirect()->route('bookings.show', $booking)->with('status', 'Paid and booked! Your guide has been told.');
+    }
+
+    public function show(Booking $booking, Deadlines $deadlines): View
+    {
+        Gate::authorize('actAsTourist', $booking);
+        $deadlines->process($booking);
+
+        $booking->refresh()->load(['tour.city', 'tour.guide.guideProfile', 'payment', 'dispute', 'events.actor']);
+
+        return view('bookings.show', [
+            'booking' => $booking,
+            'cancellation' => $this->bookings->cancellationQuote($booking),
+            'hasArrived' => $booking->hasValidArrival($booking->tourist_id),
+            'problemReasons' => ComplaintReason::duringTour(),
+            'complaintReasons' => ComplaintReason::afterTour(),
+        ]);
     }
 
     public function cancel(Booking $booking): RedirectResponse
     {
-        Gate::authorize('manageAsTourist', $booking);
+        Gate::authorize('actAsTourist', $booking);
 
-        return $this->attempt(fn () => $this->bookings->cancel($booking), 'Booking cancelled.');
+        return $this->attempt(fn () => $this->bookings->cancelByTourist($booking), 'Booking cancelled.');
     }
 
-    private function attempt(callable $action, string $success): RedirectResponse
+    /**
+     * JSON for the open page of the tourist, the guide or an admin: has anything changed?
+     * Also runs this booking's timers, so the page moves on by itself.
+     */
+    public function status(Booking $booking, Deadlines $deadlines): JsonResponse
     {
-        try {
-            $action();
-        } catch (BookingException $e) {
-            return back()->withErrors(['booking' => $e->getMessage()]);
-        }
+        Gate::authorize('view', $booking);
+        $deadlines->process($booking);
 
-        return back()->with('status', $success);
+        return response()->json(['version' => $booking->refresh()->version()]);
+    }
+
+    /** Presentation helper (demo mode only): pretend the tour starts now. */
+    public function demoStart(Request $request, Booking $booking, TripService $trips): RedirectResponse
+    {
+        Gate::authorize('participate', $booking);
+
+        return $this->attempt(fn () => $trips->demoStartNow($booking, $request->user()), 'Demo: the tour now starts at this moment. Check-in is open.');
     }
 }

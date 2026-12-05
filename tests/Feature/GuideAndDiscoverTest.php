@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Booking;
+use App\Models\Dispute;
+use App\Models\PointOfInterest;
 use App\Models\Tour;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -60,19 +63,37 @@ class GuideAndDiscoverTest extends TestCase
     {
         $this->seed(DemoSeeder::class);
 
-        foreach (['/', '/?show=guides', '/?show=places', '/tours/1', '/places/1', '/login', '/register'] as $url) {
+        // Look the ids up: on MySQL they do not restart at 1 for every test.
+        $tourId = Tour::min('id');
+        $placeId = PointOfInterest::min('id');
+
+        foreach (['/', '/?page=3', '/?show=guides', '/?show=places&page=2', "/tours/{$tourId}", "/places/{$placeId}", '/login', '/register'] as $url) {
             $this->get($url)->assertOk();
         }
 
         $guide = User::where('email', 'guide@example.com')->sole();
         $this->get("/guides/{$guide->id}")->assertOk()->assertSee('Approved by Panonija Tours');
-        foreach (['/guide/bookings', '/guide/tours', '/guide/tours/create', '/guide/tours/1/edit', '/guide/profile', '/my-data'] as $url) {
+        foreach (['/guide/bookings', '/guide/tours', '/guide/tours/create', "/guide/tours/{$tourId}/edit", '/guide/profile', '/my-data'] as $url) {
             $this->actingAs($guide)->get($url)->assertOk();
+        }
+
+        // Every booking in every state renders for its tourist and its guide.
+        foreach (Booking::with(['tourist', 'tour.guide'])->get()->unique('status') as $booking) {
+            $this->actingAs($booking->tourist)->get("/bookings/{$booking->id}")->assertOk();
+            $this->actingAs($booking->tour->guide)->get("/guide/bookings/{$booking->id}")->assertOk();
+        }
+        $this->assertCount(6, Booking::distinct()->pluck('status'));
+
+        $admin = User::where('email', 'admin@example.com')->sole();
+        $this->actingAs($admin)->get('/home')->assertRedirect('/admin/disputes');
+        $this->actingAs($admin)->get('/admin/disputes')->assertOk()->assertSee('Needs a person now');
+        foreach (Dispute::all() as $dispute) {
+            $this->actingAs($admin)->get("/admin/disputes/{$dispute->id}")->assertOk();
         }
 
         $tourist = User::where('email', 'tourist@example.com')->sole();
         $this->actingAs($tourist)->get('/home')->assertRedirect('/onboarding');
-        foreach (['/onboarding', '/swipe', '/bookings', '/my-data', '/tours/2'] as $url) {
+        foreach (['/onboarding', '/swipe', '/bookings', '/my-data', '/tours/'.($tourId + 1)] as $url) {
             $this->actingAs($tourist)->get($url)->assertOk();
         }
     }

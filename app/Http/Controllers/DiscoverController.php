@@ -11,33 +11,39 @@ use App\Models\Tour;
 use App\Models\User;
 use App\Services\RecommendationService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DiscoverController extends Controller
 {
+    private const MAX_RESULTS = 500;
+
+    private const PER_PAGE = 24;
+
     public function __invoke(DiscoverRequest $request, RecommendationService $recommendations): View
     {
         $filters = $request->validated();
         $show = $filters['show'] ?? 'tours';
         $user = $request->user();
 
+        // Rank everything that matches (hundreds of rows at most), then cut into pages.
         $tours = $recommendations->rank($user, Tour::published()->filter($filters)
             ->with(['tags', 'city.country', 'guide.guideProfile', 'guide.badges', 'stops'])
-            ->limit(60)->get());
+            ->limit(self::MAX_RESULTS)->get());
 
         $places = $recommendations->rank($user, PointOfInterest::filter($filters)
             ->with(['tags', 'city.country'])
-            ->limit(60)->get());
+            ->limit(self::MAX_RESULTS)->get());
 
         $guides = $this->guides($filters);
 
         return view('discover', [
             'filters' => $filters,
             'show' => $show,
-            'tours' => $tours,
-            'places' => $places,
-            'guides' => $guides,
+            'tours' => $this->paginate($tours, $request),
+            'places' => $this->paginate($places, $request),
+            'guides' => $this->paginate($guides, $request),
             'markers' => $this->markers($show, $tours, $places, $guides),
             'countries' => Country::with('cities')->orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
@@ -65,14 +71,25 @@ class DiscoverController extends Controller
             ->when($filters['verified'] ?? false, fn (Builder $q) => $q->whereHas('badges'))
             ->with(['guideProfile.city.country', 'badges.agency'])
             ->withCount(['tours' => fn (Builder $q) => $q->published()])
-            ->limit(60)
+            ->limit(self::MAX_RESULTS)
             ->get()
             ->sortByDesc(fn (User $guide) => $guide->guideProfile->rating_avg)
             ->values();
     }
 
+    /** One page of an already sorted list, keeping the filters in the page links. */
+    private function paginate(Collection $items, DiscoverRequest $request): LengthAwarePaginator
+    {
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
+        return new LengthAwarePaginator($items->forPage($page, self::PER_PAGE)->values(), $items->count(), self::PER_PAGE, $page, [
+            'path' => $request->url(),
+            'query' => $request->query(),
+        ]);
+    }
+
     /**
-     * Pins for the map. Only public data leaves the server.
+     * Pins for the map (all matches, not only the current page). Only public data leaves the server.
      *
      * @return list<array{lat: float, lng: float, title: string, subtitle: string, url: string}>
      */
