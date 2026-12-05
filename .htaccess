@@ -1,0 +1,10 @@
+# This project lives inside XAMPP's htdocs folder. Without this file Apache
+# would happily serve .env, the database file and the source code.
+# Everything is sent to /public; if mod_rewrite is missing, access is denied.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

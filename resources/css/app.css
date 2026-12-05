@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Noto Color Emoji';
+}
+
+/* ── Small reusable pieces (keeps the Blade templates short) ───────────── */
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600;
+    }
+    .btn-primary {
+        @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800;
+    }
+    .btn-danger {
+        @apply border-rose-600 bg-white text-rose-700 hover:bg-rose-50;
+    }
+    .input {
+        @apply block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/30 focus:outline-none;
+    }
+    .label {
+        @apply mb-1 block text-sm font-semibold text-stone-700;
+    }
+    .card {
+        @apply rounded-2xl border border-stone-200 bg-white shadow-sm;
+    }
+    .chip {
+        @apply inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700;
+    }
+    .chip-verified {
+        @apply bg-teal-50 text-teal-800 ring-1 ring-teal-600/30;
+    }
+    .chip-reason {
+        @apply bg-amber-50 text-amber-900 ring-1 ring-amber-500/30;
+    }
+    .check {
+        @apply size-4 rounded border-stone-300 accent-teal-700;
+    }
+    .nav-link {
+        @apply rounded-full px-3 py-1.5 text-sm font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900;
+    }
+    .nav-link-active {
+        @apply bg-teal-50 text-teal-800;
+    }
+}
+
+/* Cover colours used instead of photos in the demo (picked by id, no inline styles). */
+.cover-0 { background-image: linear-gradient(135deg, #0f766e, #2dd4bf); }
+.cover-1 { background-image: linear-gradient(135deg, #b45309, #fbbf24); }
+.cover-2 { background-image: linear-gradient(135deg, #9f1239, #fb7185); }
+.cover-3 { background-image: linear-gradient(135deg, #3730a3, #818cf8); }
+.cover-4 { background-image: linear-gradient(135deg, #166534, #86efac); }
+.cover-5 { background-image: linear-gradient(135deg, #7c2d12, #fdba74); }
+
+/* ── Swipe deck ────────────────────────────────────────────────────────── */
+.swipe-card {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+    will-change: transform;
+}
+.swipe-card.is-animating { transition: transform 0.3s ease, opacity 0.3s ease; }
+.swipe-card:active { cursor: grabbing; }
+.swipe-stamp { opacity: 0; transition: opacity 0.1s; }
+.swipe-card[data-lean='like'] .swipe-stamp-like,
+.swipe-card[data-lean='dislike'] .swipe-stamp-dislike { opacity: 1; }
+
+#map { z-index: 0; }

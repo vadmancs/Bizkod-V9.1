@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UserRole;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    /**
+     * "role" is deliberately NOT mass assignable: it is only ever set
+     * explicitly in code, so a crafted form field can never grant a role.
+     *
+     * @var list<string>
+     */
+    protected $fillable = ['name', 'email', 'password', 'bio'];
+
+    /** @var list<string> */
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $attributes = ['role' => 'tourist'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'onboarded_at' => 'datetime',
+            'password' => 'hashed',
+            'role' => UserRole::class,
+            'personalization_consent' => 'boolean',
+        ];
+    }
+
+    public function hasRole(UserRole ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    public function isGuide(): bool
+    {
+        return $this->role === UserRole::Guide;
+    }
+
+    public function isTourist(): bool
+    {
+        return $this->role === UserRole::Tourist;
+    }
+
+    public function guideProfile(): HasOne
+    {
+        return $this->hasOne(GuideProfile::class);
+    }
+
+    public function agency(): HasOne
+    {
+        return $this->hasOne(Agency::class);
+    }
+
+    /** Tours this user leads as a guide. */
+    public function tours(): HasMany
+    {
+        return $this->hasMany(Tour::class, 'guide_id');
+    }
+
+    /** Bookings this user made as a tourist. */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'tourist_id');
+    }
+
+    /** Agency approval badges this guide holds. */
+    public function badges(): HasMany
+    {
+        return $this->hasMany(Badge::class, 'guide_id');
+    }
+
+    public function interactions(): HasMany
+    {
+        return $this->hasMany(Interaction::class);
+    }
+
+    /** The cached taste profile (score per tag). */
+    public function tagScores(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'user_tag_scores')->withPivot(['score', 'updated_at']);
+    }
+}
