@@ -43,7 +43,7 @@
                 <input class="input" id="duration_minutes" type="number" name="duration_minutes" min="30" max="720" step="15" value="{{ old('duration_minutes', $tour->duration_minutes ?? 120) }}" required>
             </div>
             <div>
-                <label class="label" for="price">Price in € <span class="font-normal text-stone-500">(group: per person · private: whole group)</span></label>
+                <label class="label" for="price">Price in € <span class="font-normal text-mist">(group: per person · private: whole group)</span></label>
                 <input class="input" id="price" type="number" name="price" min="1" max="5000" step="0.5" value="{{ old('price', $tour->exists ? $tour->price_cents / 100 : '') }}" required>
             </div>
             <div>
@@ -69,10 +69,10 @@
         </fieldset>
 
         <fieldset>
-            <legend class="label">Activities (1–5) <span class="font-normal text-stone-500">– these decide who gets your tour recommended</span></legend>
+            <legend class="label">Activities (1–5) <span class="font-normal text-mist">– these decide who gets your tour recommended</span></legend>
             <div class="flex flex-wrap gap-1.5">
                 @foreach ($tags as $tag)
-                    <label class="cursor-pointer rounded-full border border-stone-300 px-2.5 py-1 text-xs font-semibold has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white">
+                    <label class="cursor-pointer rounded-full border border-line px-2.5 py-1 text-xs font-semibold has-checked:border-sun has-checked:bg-sun has-checked:text-night">
                         <input class="sr-only" type="checkbox" name="tags[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))> {{ $tag->emoji }} {{ $tag->name }}
                     </label>
                 @endforeach
@@ -80,7 +80,7 @@
         </fieldset>
 
         <div>
-            <label class="label" for="stops">Stops on the tour <span class="font-normal text-stone-500">(hold Ctrl / ⌘ to pick several)</span></label>
+            <label class="label" for="stops">Stops on the tour <span class="font-normal text-mist">(hold Ctrl / ⌘ to pick several)</span></label>
             <select class="input h-40" id="stops" name="stops[]" multiple>
                 @foreach ($places as $place)
                     <option value="{{ $place->id }}" @selected(in_array($place->id, $selectedStops))>{{ $place->city->name }} – {{ $place->name }}</option>
@@ -97,19 +97,19 @@
             @forelse ($tour->slots as $slot)
                 <div class="flex items-center gap-3 text-sm">
                     <span class="font-semibold">{{ $slot->starts_at->format('D j M Y, H:i') }}</span>
-                    <span class="text-stone-500">{{ $slot->booked }} / {{ $slot->capacity }} booked</span>
+                    <span class="text-mist">{{ $slot->booked }} / {{ $slot->capacity }} booked</span>
                     @if ($slot->booked === 0)
                         <form method="POST" action="{{ route('guide.slots.destroy', [$tour, $slot]) }}" class="ml-auto">
                             @csrf @method('DELETE')
-                            <button class="text-sm font-semibold text-rose-700 underline">Remove</button>
+                            <button class="text-sm font-semibold text-rose-300 underline">Remove</button>
                         </form>
                     @endif
                 </div>
             @empty
-                <p class="text-sm text-stone-500">No dates yet – travellers cannot book until you add one.</p>
+                <p class="text-sm text-mist">No dates yet – travellers cannot book until you add one.</p>
             @endforelse
 
-            <form method="POST" action="{{ route('guide.slots.store', $tour) }}" class="flex flex-wrap items-end gap-3 border-t border-stone-200 pt-3">
+            <form method="POST" action="{{ route('guide.slots.store', $tour) }}" class="flex flex-wrap items-end gap-3 border-t border-line pt-3">
                 @csrf
                 <div>
                     <label class="label" for="starts_at">Start</label>

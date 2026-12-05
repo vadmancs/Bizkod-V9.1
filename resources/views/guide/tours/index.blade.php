@@ -11,14 +11,14 @@
             <div class="card flex flex-wrap items-center gap-3 p-4">
                 <div class="min-w-0 flex-1">
                     <p class="font-bold">{{ $tour->title }}</p>
-                    <p class="text-sm text-stone-600">{{ $tour->city->name }} · {{ $tour->type->label() }} · {{ $tour->priceLabel() }} · {{ $tour->bookings_count }} {{ Str::plural('booking', $tour->bookings_count) }}</p>
+                    <p class="text-sm text-mist">{{ $tour->city->name }} · {{ $tour->type->label() }} · {{ $tour->priceLabel() }} · {{ $tour->bookings_count }} {{ Str::plural('booking', $tour->bookings_count) }}</p>
                 </div>
                 <span @class(['chip', 'chip-verified' => $tour->isPublished()])>{{ ucfirst($tour->status) }}</span>
                 <a href="{{ route('tours.show', $tour) }}" class="btn">View</a>
                 <a href="{{ route('guide.tours.edit', $tour) }}" class="btn">Edit</a>
             </div>
         @empty
-            <div class="card p-6 text-stone-600">You have no tours yet.</div>
+            <div class="card p-6 text-mist">You have no tours yet.</div>
         @endforelse
     </div>
 </x-layout>

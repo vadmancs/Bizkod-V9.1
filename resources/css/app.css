@@ -1,77 +1,361 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
+/* One variable font with a width axis: narrow for the big titles, normal for text. Served from our own origin (CSP). */
+@import '@fontsource-variable/archivo/wdth.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/*
+| Design tokens – "dusk over the Danube".
+|   night  page background          panel  cards and boxes
+|   raised inputs, hover states     line   thin borders
+|   paper  main text                mist   secondary text
+|   sun    the one accent (active links, main buttons, progress)
+*/
 @theme {
-    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif, 'Apple Color Emoji',
-        'Segoe UI Emoji', 'Noto Color Emoji';
+    --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+
+    --color-night: #0c1a22;
+    --color-panel: #13252f;
+    --color-raised: #1b323d;
+    --color-line: rgb(255 255 255 / 0.12);
+    --color-paper: #eef2f1;
+    --color-mist: #9fb2b8;
+    --color-sun: #f5b041;
+    --color-sun-deep: #e0962a;
 }
+
+html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+
+/* Page headings use the narrow width of the font, like the big hero title. */
+h1 { font-stretch: 75%; }
+
+::selection { background: var(--color-sun); color: var(--color-night); }
 
 /* ── Small reusable pieces (keeps the Blade templates short) ───────────── */
 @layer components {
+    .display {
+        font-stretch: 62%;
+        font-weight: 850;
+        line-height: 0.86;
+        letter-spacing: -0.01em;
+        text-transform: uppercase;
+    }
+    .section-title {
+        @apply text-4xl sm:text-5xl;
+        font-stretch: 62%;
+        font-weight: 800;
+        line-height: 0.95;
+        text-transform: uppercase;
+    }
+    .link {
+        @apply font-semibold text-sun underline decoration-sun/40 underline-offset-4 hover:decoration-sun;
+    }
+
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 transition hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600;
+        @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white/5 px-5 py-2.5 text-sm font-semibold text-paper transition hover:border-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun;
     }
     .btn-primary {
-        @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800;
+        @apply border-sun bg-sun text-night hover:border-sun-deep hover:bg-sun-deep;
     }
     .btn-danger {
-        @apply border-rose-600 bg-white text-rose-700 hover:bg-rose-50;
+        @apply border-rose-400/50 bg-transparent text-rose-300 hover:bg-rose-500/10;
     }
     .input {
-        @apply block w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/30 focus:outline-none;
+        @apply block w-full rounded-xl border border-line bg-raised px-3 py-2 text-sm text-paper placeholder:text-mist/60 focus:border-sun focus:ring-2 focus:ring-sun/30 focus:outline-none;
     }
     .label {
-        @apply mb-1 block text-sm font-semibold text-stone-700;
+        @apply mb-1 block text-sm font-semibold text-paper/85;
     }
     .card {
-        @apply rounded-2xl border border-stone-200 bg-white shadow-sm;
+        @apply rounded-2xl border border-line bg-panel;
+    }
+    .card-link {
+        @apply transition hover:border-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun;
     }
     .chip {
-        @apply inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-medium text-stone-700;
+        @apply inline-flex items-center gap-1 rounded-full bg-white/8 px-2.5 py-0.5 text-xs font-medium text-paper/85;
     }
-    .chip-verified {
-        @apply bg-teal-50 text-teal-800 ring-1 ring-teal-600/30;
-    }
-    .chip-reason {
-        @apply bg-amber-50 text-amber-900 ring-1 ring-amber-500/30;
-    }
+    .chip-verified,
     .chip-good {
-        @apply bg-teal-50 text-teal-800 ring-1 ring-teal-600/30;
+        @apply bg-emerald-400/10 text-emerald-200 ring-1 ring-emerald-300/30;
     }
+    .chip-reason,
     .chip-wait {
-        @apply bg-amber-50 text-amber-900 ring-1 ring-amber-500/30;
+        @apply bg-sun/12 text-sun ring-1 ring-sun/35;
     }
     .chip-warn {
-        @apply bg-rose-50 text-rose-800 ring-1 ring-rose-500/30;
+        @apply bg-rose-500/10 text-rose-200 ring-1 ring-rose-400/30;
     }
     .panel-title {
         @apply text-lg font-bold;
     }
     .step-number {
-        @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-teal-700 text-sm font-bold text-white;
+        @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-sun text-sm font-bold text-night;
     }
     .check {
-        @apply size-4 rounded border-stone-300 accent-teal-700;
+        @apply size-4 rounded border-line accent-sun;
+    }
+
+    /* Top bar */
+    .topbar {
+        @apply z-30 flex items-center px-4 py-4 text-white sm:px-6 lg:px-12;
+    }
+    .topbar-overlay {
+        @apply absolute inset-x-0 top-0;
+    }
+    .topbar-solid {
+        @apply sticky top-0 border-b border-line bg-night/85 backdrop-blur-md;
+    }
+    .logo {
+        @apply flex items-center gap-2 text-white;
+    }
+    .logo span {
+        font-stretch: 70%;
+        font-weight: 800;
+        font-size: 1.35rem;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
     }
     .nav-link {
-        @apply rounded-full px-3 py-1.5 text-sm font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900;
+        @apply relative py-2 text-xs font-semibold tracking-[0.18em] text-white/75 uppercase transition hover:text-white;
     }
-    .nav-link-active {
-        @apply bg-teal-50 text-teal-800;
+    .nav-link::after {
+        content: '';
+        @apply absolute inset-x-0 -bottom-0.5 h-0.5 origin-left scale-x-0 rounded-full bg-sun transition-transform duration-300;
+    }
+    .nav-link:hover::after { @apply scale-x-50; }
+    .nav-link.is-active { @apply text-white; }
+    .nav-link.is-active::after { @apply scale-x-100; }
+
+    .icon-btn {
+        @apply flex size-10 cursor-pointer list-none items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-sun;
+    }
+    .icon-btn::-webkit-details-marker { display: none; }
+    .profile-menu { @apply relative; }
+    .profile-panel {
+        @apply absolute right-0 mt-2 w-56 rounded-2xl border border-line bg-panel/95 p-3 text-paper shadow-2xl backdrop-blur-md;
+    }
+    .profile-link {
+        @apply block rounded-lg px-2 py-1.5 text-sm font-semibold hover:bg-white/8;
+    }
+
+    /* Phone tab bar */
+    .tabbar {
+        @apply fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-night/90 backdrop-blur-md;
+    }
+    .tab {
+        @apply relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[0.65rem] font-semibold tracking-[0.12em] text-mist uppercase;
+    }
+    .tab.is-active { @apply text-white; }
+    .tab.is-active::before {
+        content: '';
+        @apply absolute top-0 h-0.5 w-8 rounded-full bg-sun;
+    }
+
+    /* A photo that fills its box, with a dark fade at the bottom for text on top. */
+    .photo-cover {
+        @apply relative isolate overflow-hidden bg-raised;
+    }
+    .photo-cover > img {
+        @apply absolute inset-0 -z-20 size-full object-cover;
+    }
+    .photo-cover::after {
+        content: '';
+        @apply absolute inset-0 -z-10 bg-linear-to-t from-night/85 via-night/10 to-transparent;
     }
 }
 
-/* Cover colours used instead of photos in the demo (picked by id, no inline styles). */
-.cover-0 { background-image: linear-gradient(135deg, #0f766e, #2dd4bf); }
-.cover-1 { background-image: linear-gradient(135deg, #b45309, #fbbf24); }
-.cover-2 { background-image: linear-gradient(135deg, #9f1239, #fb7185); }
-.cover-3 { background-image: linear-gradient(135deg, #3730a3, #818cf8); }
-.cover-4 { background-image: linear-gradient(135deg, #166534, #86efac); }
-.cover-5 { background-image: linear-gradient(135deg, #7c2d12, #fdba74); }
+/* Initials avatars for guides: dusk tones. */
+.cover-0 { background-image: linear-gradient(135deg, #1f4e5f, #4f8a8b); }
+.cover-1 { background-image: linear-gradient(135deg, #8a5a1c, #f5b041); }
+.cover-2 { background-image: linear-gradient(135deg, #5b2e48, #c0697a); }
+.cover-3 { background-image: linear-gradient(135deg, #24315e, #6f7fc0); }
+.cover-4 { background-image: linear-gradient(135deg, #2f4a2f, #7fa36a); }
+.cover-5 { background-image: linear-gradient(135deg, #6b3a24, #d9895a); }
+
+/* ── Hero: full-screen destination slider on Discover ──────────────────── */
+.hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+    color: #fff;
+    background: var(--color-night);
+}
+.hero-bg, .hero-shade { position: absolute; inset: 0; z-index: -1; }
+.hero-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.08);
+    transition: opacity 1s ease, transform 6s ease-out;
+}
+.hero-photo.is-active { opacity: 1; transform: scale(1); }
+/* Dark fade so white text stays readable on any photo. */
+.hero-shade {
+    background:
+        linear-gradient(90deg, rgb(12 26 34 / 0.85) 0%, rgb(12 26 34 / 0.35) 55%, rgb(12 26 34 / 0.15) 100%),
+        linear-gradient(0deg, rgb(12 26 34 / 0.9) 0%, rgb(12 26 34 / 0) 45%),
+        linear-gradient(180deg, rgb(12 26 34 / 0.6) 0%, rgb(12 26 34 / 0) 22%);
+}
+
+.hero-inner {
+    display: grid;
+    min-height: inherit;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    gap: 2.5rem;
+    padding: 7rem 1rem 6.5rem; /* room for the phone tab bar */
+}
+.hero-copy { max-width: 46rem; }
+.hero-rule { display: block; width: 3.5rem; height: 2px; background: #fff; }
+.hero-sub {
+    margin-top: 1.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.8);
+}
+.hero-title {
+    margin-top: 0.75rem;
+    font-size: clamp(3.75rem, 15vw, 6rem);
+    font-stretch: 62%;
+    font-weight: 900;
+    line-height: 0.84;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+    overflow-wrap: normal; /* never split a city name; hero.js shrinks it to fit instead */
+}
+/* Long city names get a smaller size so words are not split. */
+.hero-title.is-long { font-size: clamp(3rem, 12vw, 5rem); }
+.hero-title.is-xlong { font-size: clamp(2.5rem, 10vw, 4.25rem); }
+.hero-meta { margin-top: 1.25rem; max-width: 30rem; color: rgb(255 255 255 / 0.78); }
+
+.hero-rail { min-width: 0; }
+.hero-cards {
+    display: flex;
+    gap: 0.875rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 0.25rem;
+}
+.hero-cards::-webkit-scrollbar { display: none; }
+.hero-card-item { flex: none; scroll-snap-align: start; }
+.hero-card {
+    position: relative;
+    display: block;
+    isolation: isolate;
+    width: 7.5rem;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
+    transition: transform 0.35s ease;
+}
+.hero-card img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s ease; }
+.hero-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(0deg, rgb(12 26 34 / 0.85), rgb(12 26 34 / 0) 55%);
+}
+.hero-card:hover { transform: translateY(-6px); }
+.hero-card:hover img { transform: scale(1.06); }
+.hero-card:focus-visible { outline: 2px solid var(--color-sun); outline-offset: 3px; }
+.hero-card-label {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #fff;
+}
+.hero-card-label small { display: block; margin-top: 0.15rem; font-size: 0.7rem; font-weight: 500; color: rgb(255 255 255 / 0.7); }
+
+.hero-controls { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem; }
+.glass-btn {
+    display: flex;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 1px solid rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+.glass-btn:hover { background: rgb(255 255 255 / 0.22); border-color: rgb(255 255 255 / 0.55); }
+.glass-btn:focus-visible { outline: 2px solid var(--color-sun); outline-offset: 3px; }
+.hero-progress { position: relative; flex: 1; height: 2px; margin-inline: 0.5rem; background: rgb(255 255 255 / 0.2); border-radius: 2px; overflow: hidden; }
+.hero-progress span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-sun);
+    transform-origin: left;
+    transform: scaleX(0.125);
+    transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.hero-count {
+    font-size: 3rem;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+.hero-total { font-size: 0.9rem; font-weight: 600; color: rgb(255 255 255 / 0.55); letter-spacing: 0.05em; }
+
+@media (min-width: 640px) {
+    .hero-inner { padding-inline: 1.5rem; }
+}
+@media (min-width: 768px) {
+    .hero-inner { padding-bottom: 2.5rem; }
+    .hero-card { width: 9rem; }
+}
+@media (min-width: 1024px) {
+    .hero-inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: stretch;
+        align-items: center;
+        padding: 8rem 3rem 3rem;
+    }
+    .hero-rail { align-self: end; width: calc(3 * 10.5rem + 2 * 1rem); }
+    .hero-cards { gap: 1rem; overflow: hidden; }
+    .hero-card { width: 10.5rem; }
+    .hero-title { font-size: clamp(6rem, 11vw, 11.5rem); }
+    .hero-title.is-long { font-size: clamp(5rem, 8vw, 8.5rem); }
+    .hero-title.is-xlong { font-size: clamp(4rem, 6.5vw, 7rem); }
+    .hero-copy { padding-bottom: 6rem; }
+}
+@media (min-width: 1680px) {
+    .hero-rail { width: calc(4 * 11rem + 3 * 1rem); }
+    .hero-card { width: 11rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hero-photo, .hero-card, .hero-card img, .hero-progress span { transition: none; }
+    .hero-photo { transform: none; }
+}
 
 /* ── Swipe deck ────────────────────────────────────────────────────────── */
 .swipe-card {
@@ -88,4 +372,12 @@
 .swipe-card[data-lean='like'] .swipe-stamp-like,
 .swipe-card[data-lean='dislike'] .swipe-stamp-dislike { opacity: 1; }
 
-#map { z-index: 0; }
+/* ── Map: dark tiles to match the page ─────────────────────────────────── */
+#map { z-index: 0; background: var(--color-raised); }
+#map .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(0.85) contrast(0.9) saturate(0.6); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--color-panel); color: var(--color-paper); }
+.leaflet-popup-content a { color: var(--color-sun); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--color-mist); }
+.leaflet-control-attribution { background: rgb(12 26 34 / 0.7) !important; color: var(--color-mist); }
+.leaflet-control-attribution a { color: var(--color-paper); }
+.leaflet-bar a { background: var(--color-panel); color: var(--color-paper); border-color: var(--color-line); }

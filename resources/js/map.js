@@ -27,7 +27,7 @@ const points = markers.map((marker) => {
     popup.append(link, subtitle);
 
     L.circleMarker([marker.lat, marker.lng], {
-        radius: 8, color: '#ffffff', weight: 2, fillColor: '#0f766e', fillOpacity: 0.9,
+        radius: 8, color: '#0c1a22', weight: 2, fillColor: '#f5b041', fillOpacity: 0.9,
     }).addTo(map).bindPopup(popup);
 
     return [marker.lat, marker.lng];

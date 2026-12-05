@@ -4,8 +4,8 @@
     "description": "Find the tour that fits you, led by a local you can trust.",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#fafaf9",
-    "theme_color": "#0f766e",
+    "background_color": "#0c1a22",
+    "theme_color": "#0c1a22",
     "icons": [
         { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
     ]

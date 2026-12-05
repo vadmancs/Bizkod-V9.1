@@ -238,6 +238,7 @@ class RecommendationService
             'reason' => $item->rec_reason ?? null,
             'url' => $isTour ? route('tours.show', $item) : route('places.show', $item),
             'theme' => $item->id % 6,
+            'photo' => $item->city->photoUrl(),
         ];
     }
 

@@ -1,6 +1,6 @@
 <x-layout title="Guide profile">
     <h1 class="mb-1 text-2xl font-extrabold tracking-tight">Your guide profile</h1>
-    <p class="mb-4 text-stone-600">This is what travellers see before they book with you.</p>
+    <p class="mb-4 text-mist">This is what travellers see before they book with you.</p>
 
     <form method="POST" action="{{ route('guide.profile.update') }}" class="card space-y-4 p-5">
         @csrf @method('PUT')

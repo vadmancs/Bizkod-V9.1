@@ -143,3 +143,11 @@ Before presenting: set `APP_DEBUG=false` in `.env` so error pages never show int
 - **One time zone** (`Europe/Belgrade`) – next: store UTC, show each city's local time.
 - **Private tours**: any free future time within 60 days – next: the guide's weekly availability calendar.
 - **Scanning the QR** opens a link with the phone's own camera app; this needs the site on HTTPS and reachable from the phone. On one laptop, type the 6 digits.
+
+## Look and feel
+
+Dark "dusk" theme: one accent colour (amber `#F5B041`), the Archivo font (bundled, its narrow width is used for the big titles). The colour names (`night`, `panel`, `raised`, `line`, `paper`, `mist`, `sun`) are defined at the top of `resources/css/app.css` – use them instead of Tailwind's `stone`/`teal` colours.
+
+Discover opens with a full-screen destination slider (`resources/js/hero.js`): the 8 cities with the most tours, with their photo as background.
+
+**City photos** live in `public/images/destinations/<city-slug>.jpg` (for example `novi-sad.jpg`, `vrsac.jpg`). The current files are drawn placeholders. To use a real photo, save it with the same name (landscape, about 1600×1000, JPG). Cities without a file show `default.jpg`.

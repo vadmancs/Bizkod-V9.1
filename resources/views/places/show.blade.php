@@ -1,13 +1,13 @@
 <x-layout :title="$place->name">
     <div class="card p-6">
-        <p class="text-sm font-semibold text-stone-500">Place · {{ $place->city->name }}, {{ $place->city->country->name }}</p>
+        <p class="text-sm font-semibold text-mist">Place · {{ $place->city->name }}, {{ $place->city->country->name }}</p>
         <h1 class="mt-1 text-3xl font-extrabold tracking-tight">{{ $place->tags->first()?->emoji }} {{ $place->name }}</h1>
         <div class="mt-3 flex flex-wrap gap-1">
             @foreach ($place->tags as $tag)
                 <span class="chip">{{ $tag->emoji }} {{ $tag->name }}</span>
             @endforeach
         </div>
-        <p class="mt-4 text-lg leading-relaxed text-stone-800">{{ $place->description }}</p>
+        <p class="mt-4 text-lg leading-relaxed text-paper">{{ $place->description }}</p>
     </div>
 
     <div id="map" class="card mt-4 h-56 overflow-hidden" role="application" aria-label="Map"
@@ -18,7 +18,7 @@
         @forelse ($tours as $tour)
             <x-tour-card :tour="$tour" />
         @empty
-            <p class="text-stone-500">No tours visit this place yet.</p>
+            <p class="text-mist">No tours visit this place yet.</p>
         @endforelse
     </div>
 </x-layout>

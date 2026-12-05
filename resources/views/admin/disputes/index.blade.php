@@ -6,7 +6,7 @@
         @foreach ($stats as $label => $value)
             <div class="card p-5">
                 <p class="text-3xl font-extrabold tabular-nums">{{ number_format($value) }}</p>
-                <p class="text-sm text-stone-500">{{ $label }}</p>
+                <p class="text-sm text-mist">{{ $label }}</p>
             </div>
         @endforeach
     </div>
@@ -20,25 +20,25 @@
                     <span class="chip">{{ Money::format($dispute->booking->total_cents) }}</span>
                 </div>
                 <h3 class="font-bold">{{ $dispute->reason->label() }}</h3>
-                <p class="text-sm text-stone-600">{{ $dispute->booking->tour->title }}</p>
-                <p class="text-sm text-stone-500">{{ $dispute->booking->tourist->name }} ↔ {{ $dispute->booking->tour->guide->name }} · opened {{ $dispute->created_at->diffForHumans() }}</p>
-                <p class="mt-auto text-sm text-teal-800 underline">Review evidence →</p>
+                <p class="text-sm text-mist">{{ $dispute->booking->tour->title }}</p>
+                <p class="text-sm text-mist">{{ $dispute->booking->tourist->name }} ↔ {{ $dispute->booking->tour->guide->name }} · opened {{ $dispute->created_at->diffForHumans() }}</p>
+                <p class="mt-auto text-sm text-sun underline">Review evidence →</p>
             </a>
         @empty
-            <p class="text-stone-500">No open disputes. 🎉</p>
+            <p class="text-mist">No open disputes. 🎉</p>
         @endforelse
     </div>
 
     <h2 class="panel-title mt-8 mb-2">Recently closed</h2>
-    <div class="card divide-y divide-stone-200">
+    <div class="card divide-y divide-line">
         @forelse ($resolved as $dispute)
-            <a href="{{ route('admin.disputes.show', $dispute) }}" class="flex flex-wrap items-center gap-3 p-4 text-sm hover:bg-stone-50">
+            <a href="{{ route('admin.disputes.show', $dispute) }}" class="flex flex-wrap items-center gap-3 p-4 text-sm hover:bg-raised">
                 <span class="chip">{{ Str::of($dispute->resolution)->replace('_', ' ')->ucfirst() }}{{ $dispute->resolution === 'paid_out' ? '' : ' · '.$dispute->refund_percent.'% back' }}</span>
                 <span class="font-semibold">{{ $dispute->reason->label() }}</span>
-                <span class="text-stone-500">{{ $dispute->booking->tour->title }} · {{ $dispute->resolved_at->format('j M Y') }}</span>
+                <span class="text-mist">{{ $dispute->booking->tour->title }} · {{ $dispute->resolved_at->format('j M Y') }}</span>
             </a>
         @empty
-            <p class="p-4 text-sm text-stone-500">Nothing yet.</p>
+            <p class="p-4 text-sm text-mist">Nothing yet.</p>
         @endforelse
     </div>
 </x-layout>

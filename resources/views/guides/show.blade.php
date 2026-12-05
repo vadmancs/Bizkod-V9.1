@@ -4,9 +4,9 @@
         <div class="cover-{{ $guide->id % 6 }} flex size-24 shrink-0 items-center justify-center rounded-full text-4xl font-extrabold text-white">{{ mb_substr($guide->name, 0, 1) }}</div>
         <div>
             <h1 class="text-3xl font-extrabold tracking-tight">{{ $guide->name }}</h1>
-            <p class="text-lg text-stone-700">{{ $profile->headline }}</p>
-            <p class="mt-1 text-stone-500">{{ $profile->city->name }}, {{ $profile->city->country->name }} · ★ {{ number_format($profile->rating_avg, 1) }} ({{ $profile->rating_count }} reviews) · {{ $profile->years_experience }} years guiding</p>
-            <p class="mt-1 text-sm text-stone-500">Speaks {{ implode(', ', $profile->languages) }}</p>
+            <p class="text-lg text-paper/85">{{ $profile->headline }}</p>
+            <p class="mt-1 text-mist">{{ $profile->city->name }}, {{ $profile->city->country->name }} · ★ {{ number_format($profile->rating_avg, 1) }} ({{ $profile->rating_count }} reviews) · {{ $profile->years_experience }} years guiding</p>
+            <p class="mt-1 text-sm text-mist">Speaks {{ implode(', ', $profile->languages) }}</p>
             <div class="mt-3 flex flex-wrap gap-2">
                 @forelse ($guide->badges as $badge)
                     <span class="chip chip-verified">✔ Approved by {{ $badge->agency->name }} since {{ $badge->granted_at->format('M Y') }}</span>
@@ -18,7 +18,7 @@
                 @endif
             </div>
             @if ($guide->bio)
-                <p class="mt-4 max-w-2xl leading-relaxed text-stone-800">{{ $guide->bio }}</p>
+                <p class="mt-4 max-w-2xl leading-relaxed text-paper">{{ $guide->bio }}</p>
             @endif
         </div>
     </div>
@@ -28,7 +28,7 @@
         @forelse ($tours as $tour)
             <x-tour-card :tour="$tour" />
         @empty
-            <p class="text-stone-500">No tours published yet.</p>
+            <p class="text-mist">No tours published yet.</p>
         @endforelse
     </div>
 </x-layout>
