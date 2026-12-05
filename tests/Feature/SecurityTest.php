@@ -59,7 +59,7 @@ class SecurityTest extends TestCase
         $this->get('/bookings')->assertRedirect('/login');
 
         $this->actingAs(User::factory()->create())->get('/guide/tours')->assertForbidden();
-        $this->actingAs($this->guide())->get('/swipe')->assertForbidden();
+        $this->actingAs($this->guide())->get('/bookings')->assertForbidden();
     }
 
     public function test_a_guide_cannot_edit_another_guides_tour(): void
@@ -85,14 +85,24 @@ class SecurityTest extends TestCase
         $this->actingAs($strangerGuide)->get("/guide/bookings/{$booking->id}")->assertForbidden();
         $this->actingAs($strangerGuide)->post("/guide/bookings/{$booking->id}/cancel")->assertForbidden();
 
-        // The check-in code is for the guide's eyes only – not even the tourist can fetch it.
+        // Only the guide of the tour can start it – not another guide, and not the tourist.
+        $trips = app(TripService::class);
         $this->travelTo($booking->starts_at);
+        $trips->arrive($booking, $booking->tour->guide, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->arrive($booking, $booking->tourist, $booking->meeting_lat, $booking->meeting_lng);
+        $this->actingAs($strangerGuide)->post("/guide/bookings/{$booking->id}/arrive")->assertForbidden();
+        $this->actingAs($strangerGuide)->post("/guide/bookings/{$booking->id}/start", ['force' => 1])->assertForbidden();
+        $this->actingAs($booking->tourist)->post("/guide/bookings/{$booking->id}/start")->assertForbidden();
+        $this->assertSame(BookingStatus::Booked, $booking->fresh()->status);
+
+        // The check-out code is for the guide's eyes only – not even the tourist can fetch it.
+        $trips->startByGuide($booking, $booking->tour->guide);
         $this->actingAs($strangerGuide)->getJson("/guide/bookings/{$booking->id}/code")->assertForbidden();
         $this->actingAs($strangerGuide)->get("/guide/bookings/{$booking->id}/qr.svg")->assertForbidden();
         $this->actingAs($booking->tourist)->getJson("/guide/bookings/{$booking->id}/code")->assertForbidden();
         $this->actingAs($booking->tour->guide)->get("/guide/bookings/{$booking->id}/qr.svg")->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 
-        $this->assertSame(BookingStatus::Booked, $booking->fresh()->status);
+        $this->assertSame(BookingStatus::InProgress, $booking->fresh()->status);
     }
 
     public function test_only_admins_can_see_and_decide_disputes(): void
@@ -123,16 +133,16 @@ class SecurityTest extends TestCase
         $this->assertTrue($booking->fresh()->isCheckinOpen());
     }
 
-    public function test_guessing_check_in_codes_is_rate_limited(): void
+    public function test_guessing_check_out_codes_is_rate_limited(): void
     {
         $booking = $this->booking();
-        $this->travelTo($booking->starts_at);
+        $this->checkIn($booking);
 
         for ($i = 0; $i < 10; $i++) {
-            $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-in", ['code' => sprintf('%06d', $i)]);
+            $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-out", ['code' => sprintf('%06d', $i)]);
         }
 
-        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-in", ['code' => '123456'])->assertStatus(429);
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/check-out", ['code' => '123456'])->assertStatus(429);
     }
 
     public function test_draft_tours_are_hidden_from_everyone_but_their_guide(): void
@@ -166,7 +176,7 @@ class SecurityTest extends TestCase
         for ($i = 0; $i < 30; $i++) {
             $this->actingAs($tourist)->getJson('/swipe/cards')->assertOk();
         }
-        $booking = ['people' => 1, 'date' => now()->addWeek()->toDateString(), 'time' => '10:00'];
+        $booking = ['adults' => 1, 'date' => now()->addWeek()->toDateString(), 'time' => '10:00'];
         $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $booking)->assertSessionHasNoErrors();
 
         // …but hammering the booking form is stopped.

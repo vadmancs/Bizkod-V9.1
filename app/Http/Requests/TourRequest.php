@@ -29,13 +29,14 @@ class TourRequest extends FormRequest
             'type' => ['required', Rule::enum(TourType::class)],
             'duration_minutes' => ['required', 'integer', 'between:30,720'],
             'price' => ['required', 'numeric', 'between:1,5000'],
-            'max_group_size' => ['required', 'integer', 'between:1,30'],
+            'max_adults' => ['required', 'integer', 'between:1,30'],
+            'max_children' => ['required', 'integer', 'between:0,30'],
             'languages' => ['required', 'array', 'min:1'],
             'languages.*' => [Rule::in(config('marketplace.languages'))],
             'tags' => ['required', 'array', 'between:1,5'],
             'tags.*' => ['integer', 'exists:tags,id'],
             'stops' => ['nullable', 'array', 'max:12'],
-            'stops.*' => ['integer', 'exists:points_of_interest,id'],
+            'stops.*' => ['integer', 'distinct', 'exists:points_of_interest,id'],
             'status' => ['required', Rule::in(['draft', 'published'])],
         ];
     }
@@ -47,7 +48,8 @@ class TourRequest extends FormRequest
      */
     public function tourAttributes(): array
     {
-        $data = $this->safe()->only(['title', 'description', 'city_id', 'type', 'duration_minutes', 'max_group_size', 'languages', 'status']);
+        $data = $this->safe()->only(['title', 'description', 'city_id', 'type', 'duration_minutes', 'max_adults', 'max_children', 'languages', 'status']);
+        $data['max_group_size'] = $data['max_adults'] + $data['max_children'];   // all paying places
         $data['price_cents'] = (int) round($this->validated('price') * 100);
 
         return $data;

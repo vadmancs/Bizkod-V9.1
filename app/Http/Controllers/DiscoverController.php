@@ -48,6 +48,7 @@ class DiscoverController extends Controller
             'countries' => Country::with('cities')->orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
             'personalised' => (bool) $user?->personalization_consent,
+            'hasTaste' => (bool) $user?->tagScores()->exists(),
         ]);
     }
 

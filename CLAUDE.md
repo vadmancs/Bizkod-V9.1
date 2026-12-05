@@ -9,8 +9,11 @@ BizKod 9.1 hackathon project (12 hours, 3 developers). Read `PLAN.md` for scope 
 - No inline `<script>`, `style=""` or CDN links. Use classes in `resources/css/app.css` and modules in `resources/js`.
 - Business rules live in `app/Services`. Controllers stay thin.
 - Booking status only changes through the services in `app/Services/Booking` (all go through `Lifecycle::move()` inside `Lifecycle::locked()`). Money only moves through `Settlement`. Recommender data is only written through `RecommendationService::record()` (it respects consent).
+- A tour starts without a code: everybody presses "I've arrived" and the guide presses "Start the tour" (`TripService::startByGuide`). The rotating code/QR is only for check-out.
+- The app runs in a sub-folder, so never write absolute URLs like `/build/...` or `/tours/...`; use `route()`, `asset()` and relative JS imports.
+- Money model: every tour price is per adult, children pay 50%, babies are free (`App\Support\Pricing`, `App\Support\Party`). Nothing is charged at booking: the payment is `authorized`, and `Settlement` captures or releases it when the booking ends. The tourist pays no fee. The guide pays 10% of the price of the people who came (counted at the start). Never calculate a price in a controller or view.
 - Demo data only: invented people, `@example.com` e-mails. Do not add real personal data.
 - Write comments and UI text in plain English; teammates are non-native readers.
 - Pages use the full window width (no `max-w-*` wrapper on `<main>`); use grids with more columns on wide screens.
 - After changes run `npm run build` (if JS/CSS/Blade classes changed) and `php artisan test`.
-- Agree with the team before changing existing migrations.
+- Do not edit existing migrations. Add a new migration file, then everybody runs `php artisan migrate:fresh --seed`.

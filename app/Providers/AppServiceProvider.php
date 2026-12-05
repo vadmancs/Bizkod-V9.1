@@ -43,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         );
         $perUser('swipe', 120);      // swiping is fast by nature
         $perUser('bookings', 10);    // creating and paying bookings
-        $perUser('codes', 10);       // check-in codes have 6 digits: guessing must be slow
+        $perUser('codes', 10);       // check-out codes have 6 digits: guessing must be slow
         $perUser('sensitive', 6);    // data export, account deletion
 
         // One password rule for the whole app. In production it also rejects

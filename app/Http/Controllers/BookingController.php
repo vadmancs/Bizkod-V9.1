@@ -33,7 +33,7 @@ class BookingController extends Controller
         ]);
     }
 
-    /** Step 1: show the full price (tour + service fee) before any money moves. */
+    /** Step 1: show the full price before anything is reserved. */
     public function checkout(BookingRequest $request, Tour $tour): View|RedirectResponse
     {
         $slot = $request->slot();
@@ -47,19 +47,20 @@ class BookingController extends Controller
             'tour' => $tour->load(['city.country', 'guide']),
             'input' => $request->validated(),
             'startsAt' => $startsAt,
-            'quote' => $this->bookings->quote($tour, (int) $request->validated('people')),
+            'party' => $request->party(),
+            'quote' => $this->bookings->quote($tour, $request->party()),
             'meeting' => $tour->meetingPoint(),
         ]);
     }
 
-    /** Step 2: pay. The booking exists only if the payment worked. */
+    /** Step 2: reserve the price on the card. The booking exists only if that worked. */
     public function store(BookingRequest $request, Tour $tour): RedirectResponse
     {
         try {
             $booking = $this->bookings->book(
                 tourist: $request->user(),
                 tour: $tour,
-                people: (int) $request->validated('people'),
+                party: $request->party(),
                 slot: $request->slot(),
                 startsAt: $request->startsAt(),
                 note: $request->validated('note'),
@@ -68,7 +69,7 @@ class BookingController extends Controller
             return redirect()->route('tours.show', $tour)->withErrors(['booking' => $e->getMessage()]);
         }
 
-        return redirect()->route('bookings.show', $booking)->with('status', 'Paid and booked! Your guide has been told.');
+        return redirect()->route('bookings.show', $booking)->with('status', 'Booked! The price is reserved on your card and charged only after the tour. Your guide has been told.');
     }
 
     public function show(Booking $booking, Deadlines $deadlines): View
@@ -82,6 +83,7 @@ class BookingController extends Controller
             'booking' => $booking,
             'cancellation' => $this->bookings->cancellationQuote($booking),
             'hasArrived' => $booking->hasValidArrival($booking->tourist_id),
+            'guideArrived' => $booking->hasValidArrival($booking->tour->guide_id),
             'problemReasons' => ComplaintReason::duringTour(),
             'complaintReasons' => ComplaintReason::afterTour(),
         ]);
@@ -111,6 +113,6 @@ class BookingController extends Controller
     {
         Gate::authorize('participate', $booking);
 
-        return $this->attempt(fn () => $trips->demoStartNow($booking, $request->user()), 'Demo: the tour now starts at this moment. Check-in is open.');
+        return $this->attempt(fn () => $trips->demoStartNow($booking, $request->user()), 'Demo: the tour now starts at this moment. Both of you can now press "I\'ve arrived".');
     }
 }

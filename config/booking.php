@@ -6,7 +6,7 @@
 |
 | BOOKING_DEMO_MODE=true shortens the waiting times so the whole flow can be
 | shown in a few minutes (a 24-hour complaint window becomes one minute), adds
-| a "start this tour now" button and lets you pick a simulated GPS position.
+| a "move the start time to now" button and lets you pick a simulated GPS position.
 | It must be false on a real server.
 */
 
@@ -16,17 +16,29 @@ return [
 
     'demo_mode' => $demo,
 
-    // The tourist pays this on top of the tour price. The guide receives the full tour price.
-    'service_fee_rate' => 0.10,
+    // ── Prices ────────────────────────────────────────────────────────
+    // Every tour price is per adult. Children get this discount, babies are free.
+    'child_discount' => 0.50,
+    'child_ages' => '3–12 years',
+    'baby_ages' => '0–2 years',
+    'max_babies' => 4,                  // per booking; babies do not take a place
 
-    // The payment provider cannot hold money forever.
+    // The platform's fee. The GUIDE pays it out of the payout, and only for the
+    // people who really came (counted when the tour starts). The tourist pays no fee.
+    'platform_fee_rate' => 0.10,
+
+    // Nothing is charged at booking: the amount is reserved on the card and
+    // charged when the tour is done. A reservation cannot be kept forever.
     'max_days_ahead' => 60,
 
     // ── Meeting and check-in ──────────────────────────────────────────
     'checkin_opens_before' => 15 * 60,
     'checkin_closes_after' => $demo ? 60 : 30 * 60,
     'arrival_radius_m' => 150,          // "was there" = this close to the meeting point
-    'code_rotation' => 30,              // the QR / 6-digit code changes this often
+    // The guide starts the tour when every guest pressed "I've arrived". This long
+    // after the planned start the guide may start without the guests who are missing.
+    'force_start_after' => $demo ? 20 : 10 * 60,
+    'code_rotation' => 30,              // the check-out code (QR / 6 digits) changes this often
 
     // ── After the tour ────────────────────────────────────────────────
     // How long the tourist can complain before the guide is paid.

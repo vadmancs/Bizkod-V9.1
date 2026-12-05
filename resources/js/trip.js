@@ -33,6 +33,11 @@ function tick() {
         const m = Math.floor((seconds % 3600) / 60);
         const s = String(seconds % 60).padStart(2, '0');
         node.textContent = h > 0 ? `${h} h ${m} min` : `${m}:${s}`;
+        // Some buttons only appear after a waiting time: reload once when it is over.
+        if (seconds === 0 && 'reload' in node.dataset && !node.dataset.done) {
+            node.dataset.done = '1';
+            window.location.reload();
+        }
     });
 }
 if (countdowns.length) {
@@ -40,7 +45,7 @@ if (countdowns.length) {
     setInterval(tick, 1000);
 }
 
-// ── 3. Guide's screen: keep the rotating code and QR image fresh ─────────
+// ── 3. Guide's screen during the tour: keep the check-out code and QR image fresh ─────────
 const codeBox = document.querySelector('[data-code-url]');
 if (codeBox) {
     const codeText = codeBox.querySelector('[data-code]');

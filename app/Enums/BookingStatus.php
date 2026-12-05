@@ -12,7 +12,7 @@ enum BookingStatus: string
     case InProgress = 'in_progress';     // FOLYAMATBAN – checked in together
     case Finished = 'finished';          // BEFEJEZVE – tour closed, complaint window running
     case Dispute = 'dispute';            // VITA – payout locked, a person may have to decide
-    case NotStarted = 'not_started';     // MEG_NEM_KEZDETT – no joint check-in in the time window
+    case NotStarted = 'not_started';     // MEG_NEM_KEZDETT – the tour was not started in the time window
     case Cancelled = 'cancelled';        // LEMONDVA
     case PaidOut = 'paid_out';           // KIFIZETVE – the guide got the money
     case Refunded = 'refunded';          // VISSZATÉRÍTVE – the tourist got the money back
@@ -46,15 +46,15 @@ enum BookingStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Booked => 'Booked & paid',
+            self::Booked => 'Booked',
             self::InProgress => 'Tour in progress',
             self::Finished => 'Finished',
             self::Dispute => 'In dispute',
             self::NotStarted => 'Did not start',
             self::Cancelled => 'Cancelled',
             self::PaidOut => 'Completed – guide paid',
-            self::Refunded => 'Refunded',
-            self::Partial => 'Money split',
+            self::Refunded => 'Not charged',
+            self::Partial => 'Partly charged',
         };
     }
 
@@ -62,12 +62,12 @@ enum BookingStatus: string
     public function moneyNote(): string
     {
         return match ($this) {
-            self::Booked, self::InProgress, self::Finished, self::NotStarted => 'The payment is held safely by the payment provider.',
-            self::Dispute => 'The payment is locked until the dispute is decided.',
-            self::Cancelled => 'The payment was divided by the cancellation rule.',
-            self::PaidOut => 'The guide has been paid.',
-            self::Refunded => 'The tourist got the money back.',
-            self::Partial => 'The payment was split between tourist and guide.',
+            self::Booked, self::InProgress, self::Finished, self::NotStarted => 'The price is reserved on the tourist\'s card. It is charged only when the tour is done.',
+            self::Dispute => 'Nothing is charged or paid until the dispute is decided.',
+            self::Cancelled => 'The cancellation rule decided what was charged.',
+            self::PaidOut => 'The tourist was charged and the guide has been paid.',
+            self::Refunded => 'The tourist was not charged; the reservation on the card was released.',
+            self::Partial => 'The tourist was charged only a part of the price.',
         };
     }
 

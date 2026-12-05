@@ -17,9 +17,9 @@
         $links = match (true) {
             $user === null => [['discover', 'Discover', '🧭']],
             $user->isTourist() => [['discover', 'Discover', '🧭'], ['swipe.index', 'Swipe', '💚'], ['bookings.index', 'My trips', '🎒'], ['privacy.show', 'My data', '🔒']],
-            $user->isGuide() => [['guide.bookings.index', 'Bookings', '📬'], ['guide.tours.index', 'My tours', '🗺️'], ['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
-            $user->isAdmin() => [['admin.disputes.index', 'Disputes', '⚖️'], ['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
-            default => [['discover', 'Discover', '🧭'], ['privacy.show', 'My data', '🔒']],
+            $user->isGuide() => [['guide.bookings.index', 'Bookings', '📬'], ['guide.tours.index', 'My tours', '🗺️'], ['discover', 'Discover', '🧭'], ['swipe.index', 'Swipe', '💚'], ['privacy.show', 'My data', '🔒']],
+            $user->isAdmin() => [['admin.disputes.index', 'Disputes', '⚖️'], ['discover', 'Discover', '🧭'], ['swipe.index', 'Swipe', '💚'], ['privacy.show', 'My data', '🔒']],
+            default => [['discover', 'Discover', '🧭'], ['swipe.index', 'Swipe', '💚'], ['privacy.show', 'My data', '🔒']],
         };
     @endphp
 

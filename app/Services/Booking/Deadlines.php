@@ -30,7 +30,7 @@ class Deadlines
 
         $moved = 0;
 
-        // 1. The check-in window ended without a joint check-in → who was there?
+        // 1. The meeting window ended and the guide did not start the tour → who was there?
         $due(BookingStatus::Booked)
             ->where('starts_at', '<', now()->subSeconds(config('booking.checkin_closes_after')))
             ->each(function (Booking $booking) use (&$moved) {

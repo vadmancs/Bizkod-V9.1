@@ -11,12 +11,20 @@ use App\Services\Payments\PaymentGateway;
 use App\Support\Money;
 
 /**
- * Decides who gets how much when a booking ends, and tells the payment
- * gateway. Example with a €60 tour and the 10% service fee (tourist paid €66):
+ * Decides who gets how much when a booking ends, and tells the payment gateway.
  *
- *   guide paid       → guide €60, platform €6
- *   tourist refunded → tourist €66 back
- *   split 25%        → tourist €16.50 back, guide €45, platform €4.50
+ * Nothing is charged at booking – the amount is only reserved on the tourist's
+ * card. Here, at the end, it is charged ("captured") or given back ("released").
+ * The platform's fee is 10% of the price of the people who really came, and
+ * the guide pays it out of the payout.
+ *
+ * Example: 2 adults + 1 child on a €40 tour = €100 reserved.
+ *
+ *   everybody came       → tourist charged €100, platform €10, guide €90
+ *   one adult stayed home→ tourist charged €100 (the place was kept), platform €6, guide €94
+ *   tourist never came   → tourist charged €100, platform €0, guide €100
+ *   guide never came     → tourist charged €0, reservation released
+ *   split, 25% back      → tourist charged €75, platform €7.50, guide €67.50
  *
  * A payment can be settled exactly once. All methods must be called inside
  * Lifecycle::locked().
@@ -28,63 +36,83 @@ class Settlement
         private readonly Lifecycle $lifecycle,
     ) {}
 
-    /** The guide gets the full tour price; the platform keeps the service fee. */
+    /** The tourist is charged the full price; the guide gets it minus the fee for the people who came. */
     public function payOutGuide(Booking $booking, string $why, ?User $actor = null): void
     {
+        $fee = $booking->attendedFeeCents();
+        $guide = $booking->price_cents - $fee;
+
         $this->lifecycle->move($booking, BookingStatus::PaidOut);
-        $this->settle($booking, refundCents: 0, guideCents: $booking->price_cents);
-        $this->lifecycle->log($booking, BookingEvent::PAID_OUT, $actor, ['why' => $why, 'guide' => Money::format($booking->price_cents)]);
+        $this->settle($booking, releaseCents: 0, guideCents: $guide);
+        $this->lifecycle->log($booking, BookingEvent::PAID_OUT, $actor, [
+            'why' => $why, 'tourist charged' => Money::format($booking->price_cents),
+            'guide' => Money::format($guide), 'platform fee' => Money::format($fee),
+        ]);
     }
 
-    /** The tourist gets everything back, including the service fee. */
+    /** The tourist is not charged at all: the whole reservation is released. */
     public function refundTourist(Booking $booking, string $why, ?User $actor = null): void
     {
         $this->lifecycle->move($booking, BookingStatus::Refunded);
-        $this->settle($booking, refundCents: $booking->total_cents, guideCents: 0);
-        $this->lifecycle->log($booking, BookingEvent::REFUNDED, $actor, ['why' => $why, 'tourist' => Money::format($booking->total_cents)]);
+        $this->settle($booking, releaseCents: $booking->price_cents, guideCents: 0);
+        $this->lifecycle->log($booking, BookingEvent::REFUNDED, $actor, ['why' => $why, 'tourist charged' => Money::format(0)]);
     }
 
-    /** The tourist gets $refundPercent of what they paid; the guide the rest of the tour price. */
+    /** $refundPercent of the price is not charged; guide and platform share the rest in the usual proportion. */
     public function split(Booking $booking, int $refundPercent, string $why, ?User $actor = null): void
     {
         if ($refundPercent < 1 || $refundPercent > 99) {
             throw new BookingException('A split must be between 1% and 99%.');
         }
 
-        $refund = (int) round($booking->total_cents * $refundPercent / 100);
-        $guide = (int) round($booking->price_cents * (100 - $refundPercent) / 100);
+        $release = (int) round($booking->price_cents * $refundPercent / 100);
+        $fee = (int) round($booking->attendedFeeCents() * (100 - $refundPercent) / 100);
+        $guide = $booking->price_cents - $release - $fee;
 
         $this->lifecycle->move($booking, BookingStatus::Partial);
-        $this->settle($booking, $refund, $guide);
+        $this->settle($booking, $release, $guide);
         $this->lifecycle->log($booking, BookingEvent::SPLIT, $actor, [
-            'why' => $why, 'tourist' => Money::format($refund), 'guide' => Money::format($guide),
+            'why' => $why, 'tourist charged' => Money::format($booking->price_cents - $release),
+            'guide' => Money::format($guide), 'platform fee' => Money::format($fee),
         ]);
     }
 
-    /** Used for cancellations, where the booking is already "cancelled" and only the money is divided. */
-    public function settle(Booking $booking, int $refundCents, int $guideCents): void
+    /**
+     * Close the payment: charge what is not released, pay the guide's share, keep the rest as fee.
+     * Also used directly for cancellations, where the booking is already "cancelled".
+     */
+    public function settle(Booking $booking, int $releaseCents, int $guideCents): void
     {
         $payment = $booking->payment()->lockForUpdate()->firstOrFail();
 
         if ($payment->isSettled()) {
             throw new BookingException('This payment has already been settled.');
         }
-        if ($refundCents < 0 || $guideCents < 0 || $refundCents + $guideCents > $payment->amount_cents) {
+
+        $captureCents = $payment->amount_cents - $releaseCents;
+        if ($releaseCents < 0 || $guideCents < 0 || $captureCents < 0 || $guideCents > $captureCents) {
             throw new BookingException('The amounts do not add up.');
         }
 
-        if ($refundCents > 0) {
-            $this->gateway->refund($payment, $refundCents);
+        if ($captureCents > 0) {
+            $this->gateway->capture($payment, $captureCents);
+        }
+        if ($releaseCents > 0) {
+            $this->gateway->release($payment, $releaseCents);
         }
         if ($guideCents > 0) {
             $this->gateway->transfer($payment, $guideCents);
         }
 
         $payment->update([
-            'refunded_cents' => $refundCents,
+            'captured_cents' => $captureCents,
+            'released_cents' => $releaseCents,
             'transferred_cents' => $guideCents,
             'status' => 'settled',
             'settled_at' => now(),
         ]);
+
+        // The fee the platform really earned on this booking.
+        $booking->forceFill(['platform_fee_cents' => $captureCents - $guideCents])->save();
     }
 }

@@ -28,7 +28,7 @@
                     <span class="w-12 text-right tabular-nums text-stone-500">{{ number_format($row->score, 1) }}</span>
                 </div>
             @empty
-                <p class="text-sm text-stone-500">Nothing yet – try the Swipe screen.</p>
+                <p class="text-sm text-stone-500">Nothing yet. <a class="font-semibold text-teal-800 underline" href="{{ route('swipe.index') }}">Swipe a few cards</a> or open some tours.</p>
             @endforelse
         </section>
     @endif

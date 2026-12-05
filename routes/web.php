@@ -33,6 +33,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/bookings/{booking}/status', [BookingController::class, 'status'])->name('bookings.status');
     Route::post('/bookings/{booking}/demo-start', [BookingController::class, 'demoStart'])->name('bookings.demo-start');
 
+    // Personal recommendations are for every account type: guides and agencies travel too.
+    Route::get('/swipe', [SwipeController::class, 'index'])->name('swipe.index');
+    Route::get('/swipe/cards', [SwipeController::class, 'cards'])->name('swipe.cards')->middleware('throttle:swipe');
+    Route::post('/swipe', [SwipeController::class, 'store'])->name('swipe.store')->middleware('throttle:swipe');
+
     Route::get('/my-data', [PrivacyController::class, 'show'])->name('privacy.show');
     Route::put('/my-data/consent', [PrivacyController::class, 'consent'])->name('privacy.consent');
     Route::get('/my-data/export', [PrivacyController::class, 'export'])->name('privacy.export')->middleware('throttle:sensitive');
@@ -43,10 +48,6 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:tourist'])->group(function () {
     Route::get('/onboarding', [OnboardingController::class, 'show'])->name('onboarding.show');
     Route::post('/onboarding', [OnboardingController::class, 'store'])->name('onboarding.store');
-
-    Route::get('/swipe', [SwipeController::class, 'index'])->name('swipe.index');
-    Route::get('/swipe/cards', [SwipeController::class, 'cards'])->name('swipe.cards')->middleware('throttle:swipe');
-    Route::post('/swipe', [SwipeController::class, 'store'])->name('swipe.store')->middleware('throttle:swipe');
 
     // Booking: price summary → pay → booked
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
@@ -59,7 +60,6 @@ Route::middleware(['auth', 'role:tourist'])->group(function () {
     Route::prefix('/bookings/{booking}')->name('trip.')->controller(TripController::class)->group(function () {
         Route::post('/arrive', 'arrive')->name('arrive');
         Route::get('/scan', 'scan')->name('scan');
-        Route::post('/check-in', 'checkIn')->name('check-in')->middleware('throttle:codes');
         Route::post('/cannot-find-guide', 'cantFindGuide')->name('cannot-find-guide');
         Route::post('/object', 'objectToNoShow')->name('object');
         Route::post('/problem', 'flagProblem')->name('problem');
@@ -86,6 +86,7 @@ Route::middleware(['auth', 'role:guide'])->prefix('guide')->name('guide.')->grou
         Route::get('/{booking}/code', 'code')->name('code');
         Route::get('/{booking}/qr.svg', 'qr')->name('qr');
         Route::post('/{booking}/arrive', 'arrive')->name('arrive');
+        Route::post('/{booking}/start', 'start')->name('start');
         Route::post('/{booking}/end', 'end')->name('end');
         Route::post('/{booking}/cancel', 'cancel')->name('cancel');
         Route::post('/{booking}/offer', 'offer')->name('offer');

@@ -6,13 +6,23 @@
 
     <div class="mb-5">
         <h1 class="text-3xl font-extrabold tracking-tight">See the city through a local's eyes</h1>
-        <p class="mt-1 text-stone-600">
-            @if ($personalised)
-                Sorted for you – based on what you liked so far.
-            @else
-                Tours led by people who live there. <a class="font-semibold text-teal-800 underline" href="{{ auth()->check() ? route('privacy.show') : route('register') }}">Turn on personal recommendations</a>
-            @endif
-        </p>
+        @if ($personalised && $hasTaste)
+            <p class="mt-1 text-stone-600">Sorted for you – based on what you liked so far.</p>
+        @elseif ($personalised)
+            <p class="mt-1 text-stone-600">Personal recommendations are on, but we do not know your taste yet.
+                <a class="font-semibold text-teal-800 underline" href="{{ route('swipe.index') }}">Swipe a few cards</a> and this list will be sorted for you.</p>
+        @elseif (auth()->check())
+            {{-- One click: switches personalisation on and opens the Swipe screen. --}}
+            <form method="POST" action="{{ route('privacy.consent') }}" class="mt-1 flex flex-wrap items-center gap-x-2 text-stone-600">
+                @csrf @method('PUT')
+                <input type="hidden" name="personalization_consent" value="1">
+                <input type="hidden" name="then" value="swipe">
+                <span>Tours led by people who live there.</span>
+                <button class="font-semibold text-teal-800 underline">Turn on personal recommendations</button>
+            </form>
+        @else
+            <p class="mt-1 text-stone-600">Tours led by people who live there. <a class="font-semibold text-teal-800 underline" href="{{ route('register') }}">Turn on personal recommendations</a></p>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('discover') }}" class="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">

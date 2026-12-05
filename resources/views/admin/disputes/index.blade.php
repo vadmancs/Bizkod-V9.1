@@ -17,7 +17,7 @@
             <a href="{{ route('admin.disputes.show', $dispute) }}" class="card flex flex-col gap-2 p-5 transition hover:shadow-md">
                 <div class="flex flex-wrap gap-2">
                     @if ($dispute->needs_admin) <span class="chip chip-warn">Needs a person now</span> @else <span class="chip chip-wait">Parties may still agree</span> @endif
-                    <span class="chip">{{ Money::format($dispute->booking->total_cents) }}</span>
+                    <span class="chip">{{ Money::format($dispute->booking->price_cents) }}</span>
                 </div>
                 <h3 class="font-bold">{{ $dispute->reason->label() }}</h3>
                 <p class="text-sm text-stone-600">{{ $dispute->booking->tour->title }}</p>

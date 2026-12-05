@@ -21,7 +21,7 @@ class BookingEvent extends Model
 
     public const ARRIVED = 'arrived';
 
-    public const CHECKED_IN = 'checked_in';
+    public const TOUR_STARTED = 'tour_started';
 
     public const NO_SHOW = 'no_show';
 
@@ -73,12 +73,12 @@ class BookingEvent extends Model
     public function label(): string
     {
         return match ($this->type) {
-            self::BOOKED => 'Booked and paid',
+            self::BOOKED => 'Booked – price reserved on the card',
             self::CANCELLED => 'Cancelled',
             self::DEMO_START => 'Demo: start time moved to now',
             self::ARRIVED => 'Pressed "I\'ve arrived"',
-            self::CHECKED_IN => 'Checked in together – tour started',
-            self::NO_SHOW => 'No joint check-in in the time window',
+            self::TOUR_STARTED => 'Guide started the tour',
+            self::NO_SHOW => 'The tour did not start for this booking',
             self::PROBLEM_FLAGGED => 'Reported a problem during the tour',
             self::PROBLEM_WITHDRAWN => 'Withdrew the problem report',
             self::TOUR_ENDED => 'Guide pressed "End tour"',
@@ -90,9 +90,9 @@ class BookingEvent extends Model
             self::OFFER_MADE => 'Guide offered a partial refund',
             self::OFFER_ACCEPTED => 'Tourist accepted the offer',
             self::ADMIN_DECISION => 'Admin decision',
-            self::PAID_OUT => 'Guide paid',
-            self::REFUNDED => 'Tourist refunded',
-            self::SPLIT => 'Money split',
+            self::PAID_OUT => 'Tourist charged, guide paid',
+            self::REFUNDED => 'Tourist not charged – reservation released',
+            self::SPLIT => 'Tourist charged a part of the price',
             default => $this->type,
         };
     }

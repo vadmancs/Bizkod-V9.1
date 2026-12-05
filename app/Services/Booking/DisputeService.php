@@ -70,7 +70,7 @@ class DisputeService
             'reason' => $reason,
             'description' => $description,
             // Some cases always need a person: safety, conflicting evidence, large amounts.
-            'needs_admin' => $reason->needsAdmin() || $booking->total_cents > config('booking.admin_review_over_cents'),
+            'needs_admin' => $reason->needsAdmin() || $booking->price_cents > config('booking.admin_review_over_cents'),
         ]);
 
         $this->lifecycle->log($booking, BookingEvent::DISPUTE_OPENED, $openedBy === 'tourist' ? $booking->tourist : null, ['reason' => $reason->label()]);

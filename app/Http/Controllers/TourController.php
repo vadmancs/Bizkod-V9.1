@@ -17,7 +17,8 @@ class TourController extends Controller
 
         $tour->load(['tags', 'city.country', 'stops.city', 'guide.guideProfile', 'guide.badges.agency', 'agency']);
 
-        if ($request->user()?->isTourist()) {
+        // Any signed-in user can get recommendations; looking at your own tour teaches nothing.
+        if ($request->user() && $request->user()->id !== $tour->guide_id) {
             $recommendations->record($request->user(), $tour, InteractionAction::View);
         }
 

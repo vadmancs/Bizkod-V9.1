@@ -23,7 +23,7 @@ class GuideAndDiscoverTest extends TestCase
 
         $this->actingAs($guide)->post('/guide/tours', [
             'title' => 'Evening food walk', 'description' => 'Six tastings.', 'city_id' => $this->city()->id,
-            'type' => 'group', 'duration_minutes' => 150, 'price' => '24.50', 'max_group_size' => 8,
+            'type' => 'group', 'duration_minutes' => 150, 'price' => '24.50', 'max_adults' => 6, 'max_children' => 2,
             'languages' => ['English'], 'tags' => [$this->tag('Food')->id], 'stops' => [$place->id], 'status' => 'published',
             'guide_id' => 999, // must be ignored: the owner always comes from the session
         ])->assertSessionHasNoErrors();
@@ -31,6 +31,7 @@ class GuideAndDiscoverTest extends TestCase
         $tour = Tour::sole();
         $this->assertSame($guide->id, $tour->guide_id);
         $this->assertSame(2450, $tour->price_cents);
+        $this->assertSame([6, 2, 8], [$tour->max_adults, $tour->max_children, $tour->max_group_size]);
         $this->assertTrue($tour->stops->first()->is($place));
 
         $this->actingAs($guide)->post("/guide/tours/{$tour->id}/slots", [
@@ -96,5 +97,31 @@ class GuideAndDiscoverTest extends TestCase
         foreach (['/onboarding', '/swipe', '/bookings', '/my-data', '/tours/'.($tourId + 1)] as $url) {
             $this->actingAs($tourist)->get($url)->assertOk();
         }
+    }
+
+    public function test_tour_stops_are_saved_in_the_order_picked_on_the_map(): void
+    {
+        $guide = $this->guide();
+        $tour = $this->tour($guide);
+        [$a, $b, $c] = [$this->place(), $this->place(), $this->place()];
+        $form = [
+            'title' => 'Walk', 'description' => 'A walk.', 'city_id' => $tour->city_id, 'type' => 'private', 'duration_minutes' => 120,
+            'price' => 20, 'max_adults' => 4, 'max_children' => 0, 'languages' => ['English'], 'tags' => [$this->tag('Food')->id], 'status' => 'published',
+        ];
+
+        // The edit page gives the map script every place and the current choice.
+        $this->actingAs($guide)->get("/guide/tours/{$tour->id}/edit")->assertOk()->assertSee('id="stop-picker"', false)->assertSee($a->name);
+
+        $this->actingAs($guide)->put("/guide/tours/{$tour->id}", $form + ['stops' => [$c->id, $a->id, $b->id]])->assertSessionHasNoErrors();
+        $this->assertSame([$c->id, $a->id, $b->id], $tour->stops()->pluck('points_of_interest.id')->all());
+        $this->assertSame($c->name, $tour->fresh()->meetingPoint()['name']);
+
+        // The same place twice, or a place that does not exist, is refused.
+        $this->actingAs($guide)->put("/guide/tours/{$tour->id}", $form + ['stops' => [$a->id, $a->id]])->assertSessionHasErrors('stops.0');
+        $this->actingAs($guide)->put("/guide/tours/{$tour->id}", $form + ['stops' => [999999]])->assertSessionHasErrors('stops.0');
+
+        // Removing every stop on the map sends no stops at all.
+        $this->actingAs($guide)->put("/guide/tours/{$tour->id}", $form)->assertSessionHasNoErrors();
+        $this->assertSame(0, $tour->stops()->count());
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\TourSlot;
+use App\Support\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
@@ -19,12 +20,20 @@ class BookingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'people' => ['required', 'integer', 'between:1,30'],
+            'adults' => ['required', 'integer', 'between:1,30'],
+            'children' => ['nullable', 'integer', 'between:0,30'],
+            'babies' => ['nullable', 'integer', 'between:0,'.config('booking.max_babies')],
             'tour_slot_id' => ['nullable', 'integer'],
             'date' => ['nullable', 'date_format:Y-m-d'],
             'time' => ['nullable', 'date_format:H:i'],
             'note' => ['nullable', 'string', 'max:500'],
         ];
+    }
+
+    /** Who comes. The tour's own limits are checked by BookingService. */
+    public function party(): Party
+    {
+        return new Party((int) $this->validated('adults'), (int) $this->validated('children'), (int) $this->validated('babies'));
     }
 
     /** The chosen date of a group tour – only if it really belongs to this tour. */

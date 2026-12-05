@@ -11,7 +11,7 @@
                     @if ($tour->agency) <span class="chip">Offered by {{ $tour->agency->name }}</span> @endif
                 </div>
                 <h1 class="mt-2 text-3xl font-extrabold tracking-tight">{{ $tour->title }}</h1>
-                <p class="mt-1 text-stone-600">{{ $tour->city->name }}, {{ $tour->city->country->name }} · {{ $tour->durationLabel() }} · up to {{ $tour->max_group_size }} people · {{ implode(', ', $tour->languages) }}</p>
+                <p class="mt-1 text-stone-600">{{ $tour->city->name }}, {{ $tour->city->country->name }} · {{ $tour->durationLabel() }} · up to {{ $tour->max_adults }} {{ Str::plural('adult', $tour->max_adults) }}{{ $tour->max_children > 0 ? ' and '.$tour->max_children.' '.Str::plural('child', $tour->max_children) : ' · adults only' }} · {{ implode(', ', $tour->languages) }}</p>
                 <div class="mt-3 flex flex-wrap gap-1">
                     @foreach ($tour->tags as $tag)
                         <span class="chip">{{ $tag->emoji }} {{ $tag->name }}</span>
@@ -69,7 +69,13 @@
 
         {{-- Booking box --}}
         <aside class="card h-fit space-y-4 p-5 lg:sticky lg:top-20">
-            <p class="text-2xl font-extrabold">{{ $tour->priceLabel() }}</p>
+            <div>
+                <p class="text-2xl font-extrabold">{{ $tour->priceLabel() }}</p>
+                <p class="text-sm text-stone-600">
+                    @if ($tour->max_children > 0) Children ({{ config('booking.child_ages') }}) {{ \App\Support\Money::format(\App\Support\Pricing::childPrice($tour->price_cents)) }} · @endif
+                    babies ({{ config('booking.baby_ages') }}) free
+                </p>
+            </div>
 
             @guest
                 <p class="text-sm text-stone-600">Log in as a traveller to book this tour with {{ Str::before($tour->guide->name, ' ') }}.</p>
@@ -104,16 +110,33 @@
                                 </div>
                             </div>
                         @endif
-                        <div>
-                            <label class="label" for="people">People</label>
-                            <input class="input" id="people" type="number" name="people" min="1" max="{{ $tour->max_group_size }}" value="{{ old('people', 2) }}" required>
-                        </div>
+                        <fieldset>
+                            <legend class="label">Who is coming?</legend>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <label class="text-xs font-semibold text-stone-600" for="adults">Adults</label>
+                                    <input class="input" id="adults" type="number" name="adults" min="1" max="{{ $tour->max_adults }}" value="{{ old('adults', min(2, $tour->max_adults)) }}" required>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-stone-600" for="children">Children <span class="font-normal">−{{ config('booking.child_discount') * 100 }}%</span></label>
+                                    <input class="input" id="children" type="number" name="children" min="0" max="{{ $tour->max_children }}" value="{{ old('children', 0) }}" @disabled($tour->max_children === 0)>
+                                </div>
+                                <div>
+                                    <label class="text-xs font-semibold text-stone-600" for="babies">Babies <span class="font-normal">free</span></label>
+                                    <input class="input" id="babies" type="number" name="babies" min="0" max="{{ config('booking.max_babies') }}" value="{{ old('babies', 0) }}">
+                                </div>
+                            </div>
+                            <p class="mt-1 text-xs text-stone-500">
+                                This tour takes up to {{ $tour->max_adults }} {{ Str::plural('adult', $tour->max_adults) }}{{ $tour->max_children > 0 ? ' and '.$tour->max_children.' '.Str::plural('child', $tour->max_children).'.' : '. It is for adults only.' }}
+                                @if ($tour->isGroup()) On a group date the limit counts for everybody who booked that date. @endif
+                            </p>
+                        </fieldset>
                         <div>
                             <label class="label" for="note">Message to the guide <span class="font-normal text-stone-500">(optional)</span></label>
                             <textarea class="input" id="note" name="note" rows="2" maxlength="500" placeholder="Allergies, wishes, questions…">{{ old('note') }}</textarea>
                         </div>
-                        <button class="btn btn-primary w-full" @disabled($tour->isGroup() && $slots->isEmpty())>Continue to price and payment</button>
-                        <p class="text-xs text-stone-500">Booked at once – no waiting for an answer. A {{ config('booking.service_fee_rate') * 100 }}% service fee is added. Your payment is held safely until the tour has taken place.</p>
+                        <button class="btn btn-primary w-full" @disabled($tour->isGroup() && $slots->isEmpty())>Continue to the price</button>
+                        <p class="text-xs text-stone-500">Booked at once – no waiting for an answer. No booking fee. Nothing is charged now: the price is reserved on your card and charged only when the tour is done.</p>
                     </form>
                 @else
                     <p class="text-sm text-stone-600">Booking is available for traveller accounts.</p>

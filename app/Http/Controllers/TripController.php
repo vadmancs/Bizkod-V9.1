@@ -34,21 +34,13 @@ class TripController extends Controller
         );
     }
 
-    /** Target of the QR code: opens the booking page with the code already filled in. */
+    /** Target of the check-out QR code: opens the booking page with the code already filled in. */
     public function scan(Request $request, Booking $booking): RedirectResponse
     {
         Gate::authorize('actAsTourist', $booking);
         $data = $request->validate(['code' => ['required', 'digits:6']]);
 
         return redirect()->route('bookings.show', [$booking, 'code' => $data['code']]);
-    }
-
-    public function checkIn(Request $request, Booking $booking): RedirectResponse
-    {
-        Gate::authorize('actAsTourist', $booking);
-        $data = $request->validate(['code' => ['required', 'digits:6']]);
-
-        return $this->attempt(fn () => $this->trips->checkIn($booking, $request->user(), $data['code']), 'Checked in – enjoy your tour!');
     }
 
     public function cantFindGuide(Request $request, Booking $booking): RedirectResponse

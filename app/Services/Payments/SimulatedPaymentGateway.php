@@ -12,19 +12,24 @@ use Illuminate\Support\Str;
  */
 class SimulatedPaymentGateway implements PaymentGateway
 {
-    public function charge(Booking $booking): string
+    public function authorize(Booking $booking, int $cents): string
     {
         return 'SIM-'.Str::upper((string) Str::ulid());
+    }
+
+    public function capture(Payment $payment, int $cents): void
+    {
+        // A real gateway would capture this part of the reserved amount here.
+    }
+
+    public function release(Payment $payment, int $cents): void
+    {
+        // A real gateway would cancel the rest of the reservation here.
     }
 
     public function transfer(Payment $payment, int $cents): void
     {
         // A real gateway would create a transfer to the guide's connected account here.
-    }
-
-    public function refund(Payment $payment, int $cents): void
-    {
-        // A real gateway would create a (partial) refund of the charge here.
     }
 
     public function name(): string

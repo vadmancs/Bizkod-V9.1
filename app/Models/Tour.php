@@ -17,7 +17,7 @@ class Tour extends Model
 
     protected $fillable = [
         'city_id', 'title', 'description', 'type', 'duration_minutes',
-        'price_cents', 'max_group_size', 'languages', 'status',
+        'price_cents', 'max_group_size', 'max_adults', 'max_children', 'languages', 'status',
     ];
 
     protected function casts(): array
@@ -83,7 +83,7 @@ class Tour extends Model
 
     public function priceLabel(): string
     {
-        return Money::format($this->price_cents).($this->isGroup() ? ' / person' : ' / group');
+        return Money::format($this->price_cents).' / adult';
     }
 
     public function durationLabel(): string

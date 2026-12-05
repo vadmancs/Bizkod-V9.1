@@ -122,4 +122,32 @@ class RecommendationTest extends TestCase
         // Only known item types are accepted – no arbitrary class names.
         $this->actingAs($user)->postJson('/swipe', ['type' => 'user', 'id' => 1, 'direction' => 'like'])->assertStatus(422);
     }
+
+    public function test_a_guide_can_switch_recommendations_on_and_they_learn_from_what_the_guide_does(): void
+    {
+        $guide = $this->guide();
+        $guide->forceFill(['personalization_consent' => false])->save();
+        $ownTour = $this->tour($guide, tags: ['Food']);
+        $otherTour = $this->tour(tags: ['Wine']);
+
+        // Off: the Discover page offers a one-click switch that leads to the Swipe screen.
+        $this->actingAs($guide)->get('/')->assertOk()->assertSee('Turn on personal recommendations');
+        $this->actingAs($guide)->put('/my-data/consent', ['personalization_consent' => 1, 'then' => 'swipe'])->assertRedirect('/swipe');
+        $this->assertTrue($guide->fresh()->personalization_consent);
+        $this->actingAs($guide)->get('/')->assertOk()->assertSee('we do not know your taste yet');
+
+        // A guide can swipe; their own tour is never in the deck.
+        $this->actingAs($guide)->get('/swipe')->assertOk();
+        $cards = $this->actingAs($guide)->getJson('/swipe/cards')->assertOk()->json('cards');
+        $this->assertNotContains($ownTour->id, array_column(array_filter($cards, fn ($card) => $card['type'] === 'tour'), 'id'));
+        $this->actingAs($guide)->postJson('/swipe', ['type' => 'tour', 'id' => $otherTour->id, 'direction' => 'like'])->assertOk();
+
+        // Opening another guide's tour counts as a view, opening your own does not.
+        $before = $guide->interactions()->count();
+        $this->actingAs($guide)->get("/tours/{$ownTour->id}")->assertOk();
+        $this->assertSame($before, $guide->interactions()->count());
+
+        $this->actingAs($guide)->get('/')->assertOk()->assertSee('Sorted for you');
+        $this->actingAs($guide)->get('/my-data')->assertOk()->assertSee('Wine');
+    }
 }

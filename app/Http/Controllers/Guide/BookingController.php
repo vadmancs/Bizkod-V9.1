@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -47,21 +48,22 @@ class BookingController extends Controller
 
         return view('guide.bookings.show', [
             'booking' => $booking,
-            'purpose' => $this->purpose($booking),
+            'showCode' => $booking->status === BookingStatus::InProgress,
             'hasArrived' => $booking->hasValidArrival($booking->tour->guide_id),
+            'guests' => $this->guests($booking),
         ]);
     }
 
-    /** JSON: the 6-digit code that is valid right now, for the guide's screen only. */
+    /** JSON: the 6-digit check-out code that is valid right now, for the guide's screen only. */
     public function code(Booking $booking): JsonResponse
     {
         Gate::authorize('actAsGuide', $booking);
-        $purpose = $this->purpose($booking);
+        $running = $booking->status === BookingStatus::InProgress;
 
         // No code is needed any more (e.g. the tour just finished): tell the page to stop asking.
         return response()
             ->json([
-                'code' => $purpose ? $this->codes->current($booking, $purpose) : null,
+                'code' => $running ? $this->codes->current($booking) : null,
                 'seconds_left' => $this->codes->secondsLeft(),
             ])
             ->header('Cache-Control', 'no-store');
@@ -71,9 +73,9 @@ class BookingController extends Controller
     public function qr(Booking $booking): Response
     {
         Gate::authorize('actAsGuide', $booking);
-        abort_unless($purpose = $this->purpose($booking), 404);
+        abort_unless($booking->status === BookingStatus::InProgress, 404);
 
-        $link = route('trip.scan', [$booking, 'code' => $this->codes->current($booking, $purpose)]);
+        $link = route('trip.scan', [$booking, 'code' => $this->codes->current($booking)]);
 
         return response($this->codes->qrSvg($link), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'no-store']);
     }
@@ -89,6 +91,24 @@ class BookingController extends Controller
         );
     }
 
+    /** Start the tour: for everybody, or (force) without the guests who did not arrive. */
+    public function start(Request $request, Booking $booking): RedirectResponse
+    {
+        Gate::authorize('actAsGuide', $booking);
+        $data = $request->validate([
+            'force' => ['sometimes', 'boolean'],
+            // How many people of each booking really came. The service only accepts bookings of this start.
+            'attended' => ['sometimes', 'array', 'max:40'],
+            'attended.*.adults' => ['required', 'integer', 'between:0,30'],
+            'attended.*.children' => ['required', 'integer', 'between:0,30'],
+        ]);
+
+        return $this->attempt(
+            fn () => $this->trips->startByGuide($booking, $request->user(), (bool) ($data['force'] ?? false), $data['attended'] ?? []),
+            'The tour has started. Have a great time!'
+        );
+    }
+
     public function end(Request $request, Booking $booking): RedirectResponse
     {
         Gate::authorize('actAsGuide', $booking);
@@ -101,7 +121,7 @@ class BookingController extends Controller
     {
         Gate::authorize('actAsGuide', $booking);
 
-        return $this->attempt(fn () => $bookings->cancelByGuide($booking), 'Booking cancelled. The tourist gets a full refund.');
+        return $this->attempt(fn () => $bookings->cancelByGuide($booking), 'Booking cancelled. The tourist is not charged.');
     }
 
     public function offer(Request $request, Booking $booking, DisputeService $disputes): RedirectResponse
@@ -112,13 +132,22 @@ class BookingController extends Controller
         return $this->attempt(fn () => $disputes->offerRefund($booking, $request->user(), (int) $data['percent']), 'Offer sent to the tourist.');
     }
 
-    /** Which code the guide's phone should show right now, if any. */
-    private function purpose(Booking $booking): ?string
+    /**
+     * The guests the guide meets at this start: every open booking of the same
+     * group date, or only this booking for a private tour.
+     *
+     * @return Collection<int, array{booking: Booking, arrived: bool}>
+     */
+    private function guests(Booking $booking): Collection
     {
-        return match (true) {
-            $booking->isCheckinOpen() => CheckCode::CHECK_IN,
-            $booking->status === BookingStatus::InProgress => CheckCode::CHECK_OUT,
-            default => null,
-        };
+        if ($booking->status !== BookingStatus::Booked) {
+            return collect();
+        }
+
+        $party = $booking->tour_slot_id === null
+            ? collect([$booking])
+            : Booking::with('tourist')->where('tour_slot_id', $booking->tour_slot_id)->where('status', BookingStatus::Booked)->orderBy('id')->get();
+
+        return $party->map(fn (Booking $guest) => ['booking' => $guest, 'arrived' => $guest->hasValidArrival($guest->tourist_id)]);
     }
 }

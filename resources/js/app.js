@@ -2,6 +2,9 @@
 if (document.getElementById('map')) {
     import('./map.js');
 }
+if (document.getElementById('stop-picker')) {
+    import('./stops.js');
+}
 if (document.getElementById('swipe-deck')) {
     import('./swipe.js');
 }

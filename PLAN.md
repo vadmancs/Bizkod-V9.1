@@ -188,8 +188,8 @@ score(item) = 0.50 · taste_match      (sum of the user's normalised tag scores 
 - Others who benefit: local tourist organisations (TOS Novi Sad, TO Subotica), hostels and hotels (referral commission), wineries, restaurants and crafts as partner POIs, municipalities (anonymised demand data)
 
 **Revenue streams**
-1. Commission on each booking taken from the guide side (assumption: about 15%; check what Withlocals, ToursByLocals and Airbnb Experiences charge)
-2. Service fee on the tourist side (assumption: about 5%)
+1. Commission from the guide: **10% of the price of the people who really came on the tour** (built; see `config/booking.php`). Airbnb Experiences takes about 20% from hosts and GuruWalk PRO also charges per attending person – sources in `docs/research.md`
+2. No fee for the tourist. The card is charged only when the tour is done
 3. Agency subscription (storefront, badge program, analytics)
 4. Paid "featured" placement (later)
 

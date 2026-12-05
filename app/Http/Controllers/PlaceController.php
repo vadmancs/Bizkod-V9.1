@@ -14,7 +14,7 @@ class PlaceController extends Controller
     {
         $place->load(['tags', 'city.country']);
 
-        if ($request->user()?->isTourist()) {
+        if ($request->user()) {
             $recommendations->record($request->user(), $place, InteractionAction::View);
         }
 

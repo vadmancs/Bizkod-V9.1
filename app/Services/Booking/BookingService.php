@@ -13,11 +13,13 @@ use App\Models\User;
 use App\Services\Payments\PaymentGateway;
 use App\Services\RecommendationService;
 use App\Support\Money;
+use App\Support\Party;
+use App\Support\Pricing;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Booking a fixed tour (pay at once, booked at once) and cancelling before it starts.
+ * Booking a fixed tour (booked at once, charged after the tour) and cancelling before it starts.
  */
 class BookingService
 {
@@ -29,24 +31,29 @@ class BookingService
     ) {}
 
     /**
-     * The full price, shown to the tourist before paying.
-     * Group tour: price per person. Private tour: one price for the whole party.
+     * The price, shown to the tourist before booking. Every tour price is per
+     * adult; children get the child discount and babies are free. There is no
+     * fee on top: the platform's fee is paid by the guide.
      *
-     * @return array{price: int, fee: int, total: int}
+     * @return array{adult: int, child: int, price: int, fee: int} fee = what the guide pays if everybody comes
      */
-    public function quote(Tour $tour, int $people): array
+    public function quote(Tour $tour, Party $party): array
     {
-        $price = $tour->isGroup() ? $tour->price_cents * $people : $tour->price_cents;
-        $fee = (int) round($price * config('booking.service_fee_rate'));
-
-        return ['price' => $price, 'fee' => $fee, 'total' => $price + $fee];
+        return [
+            'adult' => $tour->price_cents,
+            'child' => Pricing::childPrice($tour->price_cents),
+            'price' => Pricing::price($tour->price_cents, $party->adults, $party->children),
+            'fee' => Pricing::fee($tour->price_cents, $party->adults, $party->children),
+        ];
     }
 
     /**
-     * Book and pay in one step. If anything fails nothing is stored and the time stays free.
+     * Book in one step. The price is reserved on the tourist's card but not
+     * charged – that happens when the tour is done (see Settlement).
+     * If anything fails nothing is stored and the time stays free.
      * Group tours need a slot; private tours a start time.
      */
-    public function book(User $tourist, Tour $tour, int $people, ?TourSlot $slot = null, ?CarbonInterface $startsAt = null, ?string $note = null): Booking
+    public function book(User $tourist, Tour $tour, Party $party, ?TourSlot $slot = null, ?CarbonInterface $startsAt = null, ?string $note = null): Booking
     {
         if (! $tour->isPublished()) {
             throw new BookingException('This tour is not available.');
@@ -54,9 +61,7 @@ class BookingService
         if ($tour->guide_id === $tourist->id) {
             throw new BookingException('You cannot book your own tour.');
         }
-        if ($people < 1 || $people > $tour->max_group_size) {
-            throw new BookingException("This tour takes 1–{$tour->max_group_size} people.");
-        }
+        $this->expectPartyFits($tour, $party);
         if ($tour->guide->recentGuideCancellations() >= config('booking.guide_cancellation_limit.count')) {
             throw new BookingException('This guide cannot take new bookings at the moment.');
         }
@@ -64,13 +69,11 @@ class BookingService
             throw new BookingException('Please choose one of the available dates.');
         }
 
-        $booking = DB::transaction(function () use ($tourist, $tour, $people, $slot, $startsAt, $note) {
+        $booking = DB::transaction(function () use ($tourist, $tour, $party, $slot, $startsAt, $note) {
             if ($tour->isGroup()) {
                 // Lock the date so two people cannot take the last place at the same moment.
                 $slot = TourSlot::whereKey($slot->id)->lockForUpdate()->firstOrFail();
-                if ($slot->remaining() < $people) {
-                    throw new BookingException("Only {$slot->remaining()} places are left on that date.");
-                }
+                $this->expectRoomOnDate($tour, $slot, $party);
                 $startsAt = $slot->starts_at;
             }
 
@@ -90,7 +93,7 @@ class BookingService
                 throw new BookingException('The guide is already booked at that time. Please pick another time.');
             }
 
-            $quote = $this->quote($tour, $people);
+            $quote = $this->quote($tour, $party);
             $meeting = $tour->meetingPoint();
 
             $booking = Booking::create([
@@ -99,10 +102,13 @@ class BookingService
                 'tour_slot_id' => $slot?->id,
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
-                'people' => $people,
+                'adults' => $party->adults,
+                'children' => $party->children,
+                'babies' => $party->babies,
+                'people' => $party->people(),
+                'unit_price_cents' => $quote['adult'],
                 'price_cents' => $quote['price'],
-                'service_fee_cents' => $quote['fee'],
-                'total_cents' => $quote['total'],
+                'platform_fee_cents' => 0,   // known when the tour is done
                 'status' => BookingStatus::Booked,
                 'meeting_name' => $meeting['name'],
                 'meeting_lat' => $meeting['lat'],
@@ -110,16 +116,17 @@ class BookingService
                 'note' => $note,
             ]);
 
-            // Charge now. (A card "hold" would expire after 7–30 days, too short for tours booked weeks ahead.)
+            // Reserve the price on the card. It is charged only when the tour is done.
             $booking->payment()->create([
-                'amount_cents' => $booking->total_cents,
-                'status' => 'held',
+                'amount_cents' => $booking->price_cents,
+                'status' => 'authorized',
                 'gateway' => $this->gateway->name(),
-                'reference' => $this->gateway->charge($booking),
+                'reference' => $this->gateway->authorize($booking, $booking->price_cents),
             ]);
 
-            $slot?->increment('booked', $people);
-            $this->lifecycle->log($booking, BookingEvent::BOOKED, $tourist);
+            // Babies do not take a place.
+            $slot?->increment('booked', $party->seats());
+            $this->lifecycle->log($booking, BookingEvent::BOOKED, $tourist, ['party' => $party->label(), 'reserved' => Money::format($booking->price_cents)]);
 
             return $booking;
         });
@@ -129,27 +136,67 @@ class BookingService
         return $booking;
     }
 
+    /** The guide's limits for one party: so many adults, so many children. */
+    private function expectPartyFits(Tour $tour, Party $party): void
+    {
+        if ($party->adults < 1) {
+            throw new BookingException('At least one adult has to come.');
+        }
+        if ($party->children < 0 || $party->babies < 0 || $party->babies > config('booking.max_babies')) {
+            throw new BookingException('Please check the number of children and babies.');
+        }
+        if ($party->adults > $tour->max_adults) {
+            throw new BookingException("This tour takes at most {$tour->max_adults} ".($tour->max_adults === 1 ? 'adult' : 'adults').'.');
+        }
+        if ($party->children > $tour->max_children) {
+            throw new BookingException($tour->max_children === 0
+                ? 'This tour is for adults only.'
+                : "This tour takes at most {$tour->max_children} ".($tour->max_children === 1 ? 'child' : 'children').'.');
+        }
+    }
+
+    /** On a group date the limits count for everybody who booked that date together. */
+    private function expectRoomOnDate(Tour $tour, TourSlot $slot, Party $party): void
+    {
+        if ($slot->remaining() < $party->seats()) {
+            throw new BookingException("Only {$slot->remaining()} places are left on that date.");
+        }
+
+        $taken = Booking::where('tour_slot_id', $slot->id)->where('status', '!=', BookingStatus::Cancelled)
+            ->selectRaw('COALESCE(SUM(adults), 0) AS adults, COALESCE(SUM(children), 0) AS children')->toBase()->first();
+
+        if ($taken->adults + $party->adults > $tour->max_adults) {
+            throw new BookingException('Places left for adults on that date: '.max(0, $tour->max_adults - $taken->adults).'.');
+        }
+        if ($taken->children + $party->children > $tour->max_children) {
+            throw new BookingException('Places left for children on that date: '.max(0, $tour->max_children - $taken->children).'.');
+        }
+    }
+
     /**
-     * What the tourist would get back if they cancelled right now.
+     * What happens if the tourist cancels right now. Nothing was charged yet,
+     * so "refund" is the part of the reservation that is released and "guide"
+     * is the cancellation fee that is charged and goes to the guide.
      *
      * @return array{refund: int, guide: int, rule: string}
      */
     public function cancellationQuote(Booking $booking): array
     {
         $hours = now()->diffInMinutes($booking->starts_at, absolute: false) / 60;
+        $half = intdiv($booking->price_cents, 2);
 
         return match (true) {
             $hours >= config('booking.full_refund_hours') => [
-                'refund' => $booking->total_cents, 'guide' => 0,
-                'rule' => 'More than '.config('booking.full_refund_hours').' hours before the start: full refund, including the service fee.',
+                'refund' => $booking->price_cents, 'guide' => 0,
+                'rule' => 'More than '.config('booking.full_refund_hours').' hours before the start: cancelling is free. Nothing is charged.',
             ],
             $hours >= config('booking.half_refund_hours') => [
-                'refund' => intdiv($booking->price_cents, 2), 'guide' => $booking->price_cents - intdiv($booking->price_cents, 2),
-                'rule' => config('booking.half_refund_hours').'–'.config('booking.full_refund_hours').' hours before the start: half of the tour price back. The service fee is not refunded.',
+                'refund' => $half, 'guide' => $booking->price_cents - $half,
+                'rule' => config('booking.half_refund_hours').'–'.config('booking.full_refund_hours').' hours before the start: half of the price is charged and goes to the guide.',
             ],
             default => [
                 'refund' => 0, 'guide' => $booking->price_cents,
-                'rule' => 'Less than '.config('booking.half_refund_hours').' hours before the start: no refund. The guide kept this time free for you.',
+                'rule' => 'Less than '.config('booking.half_refund_hours').' hours before the start: the full price is charged. The guide kept this time free for you.',
             ],
         };
     }
@@ -170,21 +217,21 @@ class BookingService
         return $this->lifecycle->locked($booking, function (Booking $booking) {
             $this->expectNotStarted($booking);
 
-            $this->cancel($booking, 'guide', $booking->total_cents, 0);
+            $this->cancel($booking, 'guide', $booking->price_cents, 0);
         });
     }
 
-    private function cancel(Booking $booking, string $by, int $refundCents, int $guideCents): void
+    private function cancel(Booking $booking, string $by, int $releaseCents, int $guideCents): void
     {
         $this->lifecycle->move($booking, BookingStatus::Cancelled, ['cancelled_by' => $by, 'cancelled_at' => now()]);
-        $this->settlement->settle($booking, $refundCents, $guideCents);
+        $this->settlement->settle($booking, $releaseCents, $guideCents);
 
         if ($booking->tour_slot_id !== null) {
-            TourSlot::whereKey($booking->tour_slot_id)->lockForUpdate()->first()?->decrement('booked', $booking->people);
+            TourSlot::whereKey($booking->tour_slot_id)->lockForUpdate()->first()?->decrement('booked', $booking->party()->seats());
         }
 
         $this->lifecycle->log($booking, BookingEvent::CANCELLED, $by === 'tourist' ? $booking->tourist : $booking->tour->guide, [
-            'by' => $by, 'tourist' => Money::format($refundCents), 'guide' => Money::format($guideCents),
+            'by' => $by, 'tourist charged' => Money::format($booking->price_cents - $releaseCents), 'guide' => Money::format($guideCents),
         ]);
     }
 

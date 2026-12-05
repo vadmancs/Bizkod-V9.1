@@ -7,6 +7,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -30,7 +31,10 @@ class PrivacyController extends Controller
 
     public function consent(Request $request): RedirectResponse
     {
-        $data = $request->validate(['personalization_consent' => ['required', 'boolean']]);
+        $data = $request->validate([
+            'personalization_consent' => ['required', 'boolean'],
+            'then' => ['nullable', Rule::in(['swipe'])],   // where to go after switching on
+        ]);
 
         $user = $request->user();
         $user->personalization_consent = (bool) $data['personalization_consent'];
@@ -41,9 +45,13 @@ class PrivacyController extends Controller
             $this->recommendations->forget($user);
         }
 
-        return back()->with('status', $user->personalization_consent
-            ? 'Personalisation is on.'
-            : 'Personalisation is off and your activity history was erased.');
+        if (! $user->personalization_consent) {
+            return back()->with('status', 'Personalisation is off and your activity history was erased.');
+        }
+
+        return ($data['then'] ?? null) === 'swipe'
+            ? redirect()->route('swipe.index')->with('status', 'Personal recommendations are on. Swipe a few cards so we can learn your taste.')
+            : back()->with('status', 'Personalisation is on. Swipe a few cards so we can learn your taste.');
     }
 
     /** Download everything stored about the signed-in user as a JSON file. */
@@ -57,7 +65,7 @@ class PrivacyController extends Controller
             'guide_profile' => $user->guideProfile?->only(['headline', 'languages', 'years_experience']),
             'bookings' => $user->bookings()->with('tour:id,title')->get()->map(fn ($b) => [
                 'tour' => $b->tour->title, 'starts_at' => $b->starts_at->toIso8601String(),
-                'people' => $b->people, 'total_cents' => $b->total_cents, 'status' => $b->status->value,
+                'adults' => $b->adults, 'children' => $b->children, 'babies' => $b->babies, 'price_cents' => $b->price_cents, 'status' => $b->status->value,
             ]),
             'taste_profile' => $this->recommendations->tasteProfile($user)->map(fn ($row) => ['tag' => $row->tag->name, 'score' => $row->score]),
             'activity' => $user->interactions()->oldest()->get()->map(fn ($i) => [

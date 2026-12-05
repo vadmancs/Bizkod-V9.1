@@ -5,12 +5,19 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * One payment per booking.
+ *
+ *   status "authorized": amount_cents is reserved on the tourist's card, nothing is charged yet.
+ *   status "settled":    captured_cents was charged, released_cents was never charged,
+ *                        transferred_cents of the charged money went to the guide.
+ */
 class Payment extends Model
 {
     /** Payments are only created and changed through App\Services\Booking\Settlement. */
     protected $guarded = ['id'];
 
-    protected $attributes = ['refunded_cents' => 0, 'transferred_cents' => 0];
+    protected $attributes = ['captured_cents' => 0, 'released_cents' => 0, 'transferred_cents' => 0];
 
     protected function casts(): array
     {
@@ -27,9 +34,9 @@ class Payment extends Model
         return $this->status === 'settled';
     }
 
-    /** What stays with the platform after refund and payout. */
+    /** What stays with the platform: the charged amount minus the guide's payout. */
     public function platformCents(): int
     {
-        return $this->amount_cents - $this->refunded_cents - $this->transferred_cents;
+        return $this->captured_cents - $this->transferred_cents;
     }
 }

@@ -20,6 +20,7 @@ use App\Services\Booking\Deadlines;
 use App\Services\Booking\DisputeService;
 use App\Services\Booking\TripService;
 use App\Services\RecommendationService;
+use App\Support\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -257,7 +258,7 @@ class DemoSeeder extends Seeder
     /** @param  array<string, Agency>  $agencies */
     private function seedTours(array $agencies): void
     {
-        // [guide, city, title, type, minutes, price €, max people, tags, stops, description, agency?]
+        // [guide, city, title, type, minutes, price € (group: per adult · private: for two, halved below), max people, tags, stops, description, agency?]
         $tours = [
             ['Milica Petrov', 'Novi Sad', 'Novi Sad Market Breakfast & Home Cooking', 'private', 240, 95, 6, ['Food', 'Markets', 'Hidden gems'], ['Fish Market (Riblja pijaca)', 'Dunavska Street & Old Town'], 'We shop at the Fish Market with my favourite farmers, then cook a Vojvodina lunch together in my kitchen.', null],
             ['Milica Petrov', 'Novi Sad', 'Old Town Bites: a Tasting Walk', 'group', 150, 28, 10, ['Food', 'History', 'Coffee'], ['Dunavska Street & Old Town', 'Fish Market (Riblja pijaca)'], 'Six tastings in two and a half hours: burek, kajmak, strudel and a proper Turkish coffee, with the stories behind them.', null],
@@ -284,7 +285,10 @@ class DemoSeeder extends Seeder
         foreach ($tours as $index => [$guide, $city, $title, $type, $minutes, $price, $max, $tags, $stops, $description, $agency]) {
             $tour = new Tour([
                 'city_id' => $this->cities[$city]->id, 'title' => $title, 'description' => $description, 'type' => $type,
-                'duration_minutes' => $minutes, 'price_cents' => $price * 100, 'max_group_size' => $max,
+                'duration_minutes' => $minutes,
+                // Every price is per adult.
+                'price_cents' => ($type === 'group' ? $price : (int) (round($price / 2 / 5) * 5)) * 100,
+                ...$this->limits($max, $tags),
                 'languages' => $this->guides[$guide]->guideProfile->languages, 'status' => 'published',
             ]);
             $tour->guide_id = $this->guides[$guide]->id;
@@ -377,8 +381,8 @@ class DemoSeeder extends Seeder
                         'description' => self::PITCHES[$tags[0]].' '.$place->description,
                         'type' => $group ? 'group' : 'private',
                         'duration_minutes' => [120, 150, 180, 240][($n + $i) % 4],
-                        'price_cents' => ($group ? $perPerson : (int) (round($perPerson * 3.5 / 5) * 5)) * 100,
-                        'max_group_size' => $group ? 10 : 6,
+                        'price_cents' => ($group ? $perPerson : (int) (round($perPerson * 1.6 / 5) * 5)) * 100,
+                        ...$this->limits($group ? 10 : 6, $tags),
                     ], $tags, [$place], $n + $i);
                 }
 
@@ -389,11 +393,26 @@ class DemoSeeder extends Seeder
                     'description' => "The essentials and my personal favourites in one relaxed day: {$names[0]}, {$names[1]} and {$names[2]} – with time for coffee and questions.",
                     'type' => 'private',
                     'duration_minutes' => 300,
-                    'price_cents' => $base * 6 * 100,
-                    'max_group_size' => 6,
+                    'price_cents' => $base * 3 * 100,
+                    ...$this->limits(6, ['History']),
                 ], ['History', 'Hidden gems', 'Photography'], array_column($cityPlaces, 0), $n);
             }
         }
+    }
+
+    /**
+     * The guide's limits: how many adults and how many children a tour takes.
+     * Wine and nightlife tours are for adults only.
+     *
+     * @param  list<string>  $tags
+     * @return array{max_adults: int, max_children: int, max_group_size: int}
+     */
+    private function limits(int $people, array $tags): array
+    {
+        $adultsOnly = array_intersect($tags, ['Wine', 'Nightlife']) !== [];
+        $children = $adultsOnly ? 0 : max(1, intdiv($people, 3));
+
+        return ['max_adults' => $people - $children, 'max_children' => $children, 'max_group_size' => $people];
     }
 
     /**
@@ -459,8 +478,8 @@ class DemoSeeder extends Seeder
             $this->pastBooking($travellers[10 + $n], $breakfast, now()->subDays($daysAgo)->setTime(7, 0), 'completed');
         }
         // …two upcoming bookings…
-        $this->bookings->book($travellers[0], $breakfast, 2, startsAt: now()->addDays(4)->setTime(9, 0), note: 'We are vegetarian – is that OK?');
-        $this->bookings->book($travellers[1], $tasting, 3, slot: $tasting->slots[1]);
+        $this->bookings->book($travellers[0], $breakfast, new Party(2, 1, 1), startsAt: now()->addDays(4)->setTime(9, 0), note: 'We are vegetarian – is that OK? Our son is 7 and the baby sleeps in a carrier.');
+        $this->bookings->book($travellers[1], $tasting, new Party(2, 1), slot: $tasting->slots[1]);
         // …and one open dispute that she and the tourist can still settle themselves.
         $this->pastBooking($travellers[2], $breakfast, now()->subDays(2)->setTime(7, 0), 'dispute_shorter');
 
@@ -475,7 +494,14 @@ class DemoSeeder extends Seeder
         $guide = $tour->guide;
 
         Carbon::setTestNow($start->copy()->subDays(6));
-        $booking = $this->bookings->book($tourist, $tour, 2, startsAt: $start);
+        // A mix of parties: couples, single travellers, families (where the tour takes children).
+        $party = match (true) {
+            $tour->max_children > 0 && $start->day % 4 === 0 => new Party(2, 1, $start->day % 8 === 0 ? 1 : 0),
+            $start->day % 5 === 1 => new Party(1),
+            $start->day % 7 === 3 => new Party(min(3, $tour->max_adults)),
+            default => new Party(min(2, $tour->max_adults)),
+        };
+        $booking = $this->bookings->book($tourist, $tour, $party, startsAt: $start);
         $near = [$booking->meeting_lat + 0.0002, $booking->meeting_lng];
 
         if ($outcome === 'cancelled') {
@@ -499,17 +525,19 @@ class DemoSeeder extends Seeder
             Carbon::setTestNow($start->copy()->addMinutes(1));
             $this->trips->cantFindGuide($booking, $tourist);
         } elseif (in_array($outcome, ['guide_no_show', 'tourist_no_show'], true)) {
-            // Nobody checks in together: the timers decide.
+            // The tour is not started: the timers decide.
             Carbon::setTestNow($start->copy()->addSeconds(config('booking.checkin_closes_after') + 60));
             $this->deadlines->process($booking);
             Carbon::setTestNow(now()->addSeconds(config('booking.noshow_objection') + 60));
             $this->deadlines->process($booking);
         } else {
-            $this->trips->checkIn($booking, $tourist, $this->codes->current($booking, CheckCode::CHECK_IN));
+            // Now and then one adult of a bigger party stays at the hotel: the guide counts who came.
+            $came = ['adults' => $booking->adults - ($booking->adults >= 3 ? 1 : 0), 'children' => $booking->children];
+            $this->trips->startByGuide($booking, $guide, attendance: [$booking->id => $came]);
 
             if ($outcome === 'completed') {
                 Carbon::setTestNow($booking->ends_at);
-                $this->trips->checkOut($booking, $tourist, $this->codes->current($booking, CheckCode::CHECK_OUT));
+                $this->trips->checkOut($booking, $tourist, $this->codes->current($booking));
                 Carbon::setTestNow(now()->addSeconds(config('booking.complaint_window.qr') + 60));
                 $this->deadlines->process($booking);
             } else {

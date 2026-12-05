@@ -12,13 +12,15 @@ use App\Services\Booking\BookingService;
 use App\Services\Booking\CheckCode;
 use App\Services\Booking\DisputeService;
 use App\Services\Booking\TripService;
+use App\Support\Party;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Feature\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
 /**
  * The booking and payment flow from the team's process document.
- * Example amounts: a €60 tour + 10% service fee = the tourist pays €66.
+ * Example amounts: two adults on a €30 tour = €60. The tourist pays €60 after the tour,
+ * the platform keeps 10% for the people who came (€6) and the guide gets €54.
  */
 class BookingFlowTest extends TestCase
 {
@@ -30,52 +32,62 @@ class BookingFlowTest extends TestCase
     {
         $guide = $this->guide();
         $tourist = User::factory()->create();
-        $tour = $this->tour($guide, attributes: ['price_cents' => 6000]);
-        $form = ['people' => 2, 'date' => now()->addDays(3)->toDateString(), 'time' => '10:00'];
+        $tour = $this->tour($guide, attributes: ['price_cents' => 3000]);
+        $form = ['adults' => 2, 'date' => now()->addDays(3)->toDateString(), 'time' => '10:00'];
 
         // The full price is shown before paying.
         $this->actingAs($tourist)->get("/tours/{$tour->id}/checkout?".http_build_query($form))
-            ->assertOk()->assertSee('€60')->assertSee('€6')->assertSee('€66');
+            ->assertOk()->assertSee('2 × adult · €30')->assertSee('€60')->assertSee('Charged today');
 
-        // Paying books at once – the guide does not have to accept.
+        // Booking is instant – the guide does not have to accept – and nothing is charged yet.
         $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $form)->assertSessionHasNoErrors();
         $booking = Booking::sole();
         $this->assertSame(BookingStatus::Booked, $booking->status);
-        $this->assertSame([6000, 600, 6600], [$booking->price_cents, $booking->service_fee_cents, $booking->total_cents]);
-        $this->assertSame('held', $booking->payment->status);
+        $this->assertSame([3000, 6000], [$booking->unit_price_cents, $booking->price_cents]);
+        $this->assertSame(['authorized', 6000, 0], [$booking->payment->status, $booking->payment->amount_cents, $booking->payment->captured_cents]);
 
-        // Check-in is not possible days before the tour.
-        $code = fn (string $purpose) => app(CheckCode::class)->current($booking, $purpose);
-        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-in", ['code' => $code('checkin')])->assertSessionHasErrors('booking');
+        // Nothing can happen days before the tour.
+        $near = ['lat' => $booking->meeting_lat, 'lng' => $booking->meeting_lng];
+        $this->actingAs($tourist)->post("/bookings/{$booking->id}/arrive", $near)->assertSessionHasErrors('booking');
+        $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/start")->assertSessionHasErrors('booking');
 
-        // On the day: a wrong code fails, the guide's current code starts the tour.
+        // On the day: the guide cannot start before both pressed "I've arrived".
         $this->travelTo($booking->starts_at->copy()->subMinutes(5));
-        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-in", ['code' => '000000'])->assertSessionHasErrors('booking');
-        $this->actingAs($guide)->getJson("/guide/bookings/{$booking->id}/code")->assertOk()->assertJsonPath('code', $code('checkin'));
-        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-in", ['code' => $code('checkin')])->assertSessionHasNoErrors();
+        $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/start")->assertSessionHasErrors('booking');
+        $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/arrive", $near)->assertSessionHasNoErrors();
+        $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/start")->assertSessionHasErrors('booking');
+        $this->actingAs($tourist)->post("/bookings/{$booking->id}/arrive", $near)->assertSessionHasNoErrors();
+        $this->actingAs($guide)->get("/guide/bookings/{$booking->id}")->assertOk()->assertSee('Start the tour');
+        $this->actingAs($tourist)->get("/bookings/{$booking->id}")->assertOk()->assertSee('You are both here');
+
+        $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/start")->assertSessionHasNoErrors();
         $this->assertSame(BookingStatus::InProgress, $booking->fresh()->status);
 
-        // The check-in code cannot be reused to check out.
-        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-out", ['code' => $code('checkin')])->assertSessionHasErrors('booking');
+        // At the end the tourist types the check-out code from the guide's phone. A wrong code fails.
+        $code = fn () => app(CheckCode::class)->current($booking);
+        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-out", ['code' => '000000'])->assertSessionHasErrors('booking');
+        $this->actingAs($guide)->getJson("/guide/bookings/{$booking->id}/code")->assertOk()->assertJsonPath('code', $code());
 
         $this->travelTo($booking->ends_at);
-        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-out", ['code' => $code('checkout')])->assertSessionHasNoErrors();
+        $this->actingAs($tourist)->post("/bookings/{$booking->id}/check-out", ['code' => $code()])->assertSessionHasNoErrors();
         $this->assertSame(BookingStatus::Finished, $booking->fresh()->status);
 
-        // Nothing is paid during the 2-hour complaint window…
+        // Nothing is charged or paid during the 2-hour complaint window…
         $this->afterSeconds(3600);
         $this->assertSame(BookingStatus::Finished, $booking->fresh()->status);
+        $this->assertSame('authorized', $booking->payment->fresh()->status);
 
-        // …then the guide gets the full tour price and the platform keeps the fee.
+        // …then the tourist is charged, the platform keeps 10% and the guide gets the rest.
         $this->afterSeconds(3700);
         $booking->refresh();
         $this->assertSame(BookingStatus::PaidOut, $booking->status);
-        $this->assertSame([0, 6000, 600], [$booking->payment->refunded_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
+        $this->assertSame([6000, 0, 5400, 600], [$booking->payment->captured_cents, $booking->payment->released_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
+        $this->assertSame(600, $booking->platform_fee_cents);
     }
 
     // ───────── Demo scenario 2: the guide does not come ─────────
 
-    public function test_tourist_is_refunded_automatically_when_the_guide_does_not_show_up(): void
+    public function test_tourist_is_not_charged_when_the_guide_does_not_show_up(): void
     {
         $booking = $this->booking();
 
@@ -90,8 +102,7 @@ class BookingFlowTest extends TestCase
         $this->afterSeconds(120);
         $booking->refresh();
         $this->assertSame(BookingStatus::Refunded, $booking->status);
-        $this->assertSame($booking->total_cents, $booking->payment->refunded_cents); // service fee included
-        $this->assertSame(0, $booking->payment->transferred_cents);
+        $this->assertSame([0, $booking->price_cents, 0], [$booking->payment->captured_cents, $booking->payment->released_cents, $booking->payment->transferred_cents]);
     }
 
     public function test_a_guide_who_pressed_arrived_far_away_has_not_proved_anything(): void
@@ -126,7 +137,9 @@ class BookingFlowTest extends TestCase
         $this->actingAs($objected->tourist)->post("/bookings/{$objected->id}/object")->assertSessionHasNoErrors();
         $this->afterSeconds(2 * 3600 + 60);
 
+        // Nobody came, so the guide pays no fee: the whole price goes to the guide.
         $this->assertSame(BookingStatus::PaidOut, $paid->fresh()->status);
+        $this->assertSame([4000, 4000, 0], [$paid->payment->captured_cents, $paid->payment->transferred_cents, $paid->payment->platformCents()]);
         $this->assertSame(BookingStatus::Dispute, $objected->fresh()->status);
         $this->assertTrue($objected->dispute->needs_admin);
     }
@@ -136,7 +149,7 @@ class BookingFlowTest extends TestCase
     public function test_a_problem_reported_during_the_tour_locks_the_payout_until_an_admin_decides(): void
     {
         $admin = User::factory()->role(UserRole::Admin)->create();
-        $booking = $this->booking(tour: $this->tour(attributes: ['price_cents' => 6000]));
+        $booking = $this->booking(tour: $this->tour(attributes: ['price_cents' => 3000]));
         $this->checkIn($booking);
 
         $this->travelTo($booking->starts_at->copy()->addMinutes(40));
@@ -149,9 +162,9 @@ class BookingFlowTest extends TestCase
 
         $this->afterSeconds(7 * 24 * 3600);
         $this->assertSame(BookingStatus::Dispute, $booking->fresh()->status);
-        $this->assertSame('held', $booking->payment->fresh()->status);
+        $this->assertSame('authorized', $booking->payment->fresh()->status);
 
-        // The admin sees the evidence and splits the money 50/50.
+        // The admin sees the evidence and decides that half of the price is not charged.
         $dispute = $booking->dispute;
         $this->actingAs($admin)->get("/admin/disputes/{$dispute->id}")->assertOk()->assertSee('The guide left me');
         $this->actingAs($admin)->post("/admin/disputes/{$dispute->id}/decide", ['decision' => 'partial', 'refund_percent' => 50, 'note' => 'Tour ended at half time.'])
@@ -159,7 +172,7 @@ class BookingFlowTest extends TestCase
 
         $booking->refresh();
         $this->assertSame(BookingStatus::Partial, $booking->status);
-        $this->assertSame([3300, 3000, 300], [$booking->payment->refunded_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
+        $this->assertSame([3000, 2700, 300], [$booking->payment->released_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
 
         // A decided dispute cannot be decided again.
         $this->actingAs($admin)->post("/admin/disputes/{$dispute->id}/decide", ['decision' => 'refunded', 'note' => 'again'])->assertSessionHasErrors('booking');
@@ -197,7 +210,7 @@ class BookingFlowTest extends TestCase
         $booking = $this->booking();
         $this->checkIn($booking);
         $this->travelTo($booking->ends_at);
-        app(TripService::class)->checkOut($booking, $booking->tourist, app(CheckCode::class)->current($booking, CheckCode::CHECK_OUT));
+        app(TripService::class)->checkOut($booking, $booking->tourist, app(CheckCode::class)->current($booking));
 
         // "I did not enjoy it" is a review, not a refund reason.
         $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/complaint", ['reason' => 'disliked'])->assertSessionHasErrors('booking');
@@ -212,7 +225,7 @@ class BookingFlowTest extends TestCase
 
     public function test_guide_and_tourist_can_settle_a_dispute_between_themselves(): void
     {
-        $booking = $this->booking(tour: $this->tour(attributes: ['price_cents' => 6000]));
+        $booking = $this->booking(tour: $this->tour(attributes: ['price_cents' => 3000]));
         $this->checkIn($booking);
         $this->travelTo($booking->ends_at);
         app(TripService::class)->endByGuide($booking, $booking->tour->guide, null, null);
@@ -223,7 +236,7 @@ class BookingFlowTest extends TestCase
 
         $booking->refresh();
         $this->assertSame(BookingStatus::Partial, $booking->status);
-        $this->assertSame([1650, 4500, 450], [$booking->payment->refunded_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
+        $this->assertSame([1500, 4050, 450], [$booking->payment->released_cents, $booking->payment->transferred_cents, $booking->payment->platformCents()]);
         $this->assertSame('agreed', $booking->dispute->resolution);
     }
 
@@ -266,15 +279,15 @@ class BookingFlowTest extends TestCase
     public function test_cancellation_refunds_depend_on_how_early_the_tourist_cancels(): void
     {
         $service = app(BookingService::class);
-        $tour = fn () => $this->tour(attributes: ['price_cents' => 6000]);
+        $tour = fn () => $this->tour(attributes: ['price_cents' => 3000]);
 
-        // [hours before start, back to tourist, to guide, platform keeps]
-        foreach ([[72, 6600, 0, 0], [36, 3000, 3000, 600], [12, 0, 6000, 600]] as [$hours, $refund, $guide, $platform]) {
+        // [hours before start, not charged, charged and paid to the guide, platform keeps] – nobody came, so no fee
+        foreach ([[72, 6000, 0, 0], [36, 3000, 3000, 0], [12, 0, 6000, 0]] as [$hours, $refund, $guide, $platform]) {
             $booking = $service->cancelByTourist($this->booking(tour: $tour(), hours: $hours));
             $payment = $booking->payment;
 
             $this->assertSame(BookingStatus::Cancelled, $booking->status);
-            $this->assertSame([$refund, $guide, $platform], [$payment->refunded_cents, $payment->transferred_cents, $payment->platformCents()], "{$hours} h before the start");
+            $this->assertSame([$refund, $guide, $platform], [$payment->released_cents, $payment->transferred_cents, $payment->platformCents()], "{$hours} h before the start");
         }
     }
 
@@ -285,18 +298,18 @@ class BookingFlowTest extends TestCase
         $slot = $tour->slots()->create(['starts_at' => now()->addWeek(), 'capacity' => 6]);
         $service = app(BookingService::class);
 
-        $booking = $service->book(User::factory()->create(), $tour, 4, slot: $slot);
+        $booking = $service->book(User::factory()->create(), $tour, new Party(4), slot: $slot);
         $this->assertSame(4, $slot->fresh()->booked);
 
         $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/cancel")->assertSessionHasNoErrors();
-        $this->assertSame($booking->total_cents, $booking->payment->fresh()->refunded_cents);
+        $this->assertSame([0, $booking->price_cents], [$booking->payment->fresh()->captured_cents, $booking->payment->fresh()->released_cents]);
         $this->assertSame(0, $slot->fresh()->booked); // the places are free again
 
-        $service->cancelByGuide($service->book(User::factory()->create(), $tour, 1, slot: $slot));
-        $service->cancelByGuide($service->book(User::factory()->create(), $tour, 1, slot: $slot));
+        $service->cancelByGuide($service->book(User::factory()->create(), $tour, new Party(1), slot: $slot));
+        $service->cancelByGuide($service->book(User::factory()->create(), $tour, new Party(1), slot: $slot));
 
         $this->expectException(BookingException::class);
-        $service->book(User::factory()->create(), $tour, 1, slot: $slot);
+        $service->book(User::factory()->create(), $tour, new Party(1), slot: $slot);
     }
 
     // ───────── Rules at booking time ─────────
@@ -307,11 +320,11 @@ class BookingFlowTest extends TestCase
         $slot = $tour->slots()->create(['starts_at' => now()->addWeek(), 'capacity' => 4]);
         $service = app(BookingService::class);
 
-        $first = $service->book(User::factory()->create(), $tour, 3, slot: $slot);
-        $this->assertSame(3 * 2000, $first->price_cents); // price is per person
+        $first = $service->book(User::factory()->create(), $tour, new Party(3), slot: $slot);
+        $this->assertSame(3 * 2000, $first->price_cents); // price is per adult
 
         $this->expectException(BookingException::class);
-        $service->book(User::factory()->create(), $tour, 2, slot: $slot);
+        $service->book(User::factory()->create(), $tour, new Party(2), slot: $slot);
     }
 
     public function test_bookings_must_be_in_the_future_within_60_days_and_must_not_overlap(): void
@@ -320,7 +333,7 @@ class BookingFlowTest extends TestCase
         $tour = $this->tour($guide);
         $tourist = User::factory()->create();
         $book = fn (User $who, \DateTimeInterface $when) => $this->actingAs($who)->post("/tours/{$tour->id}/bookings", [
-            'people' => 1, 'date' => $when->format('Y-m-d'), 'time' => '10:00',
+            'adults' => 1, 'date' => $when->format('Y-m-d'), 'time' => '10:00',
         ]);
 
         $book($tourist, now()->subDay())->assertSessionHasErrors('booking');
@@ -338,7 +351,7 @@ class BookingFlowTest extends TestCase
         $foreignSlot = $this->tour(type: 'group')->slots()->create(['starts_at' => now()->addWeek(), 'capacity' => 4]);
 
         $this->actingAs(User::factory()->create())
-            ->post("/tours/{$tour->id}/bookings", ['people' => 1, 'tour_slot_id' => $foreignSlot->id])
+            ->post("/tours/{$tour->id}/bookings", ['adults' => 1, 'tour_slot_id' => $foreignSlot->id])
             ->assertSessionHasErrors('booking');
     }
 
@@ -349,11 +362,183 @@ class BookingFlowTest extends TestCase
         $other = $this->booking();
         $this->travelTo($booking->starts_at);
 
-        $code = $codes->current($booking, CheckCode::CHECK_IN);
-        $this->assertTrue($codes->isValid($booking, CheckCode::CHECK_IN, $code));
-        $this->assertFalse($codes->isValid($other, CheckCode::CHECK_IN, $code));
+        $code = $codes->current($booking);
+        $this->assertTrue($codes->isValid($booking, $code));
+        $this->assertFalse($codes->isValid($other, $code));
 
         $this->travel(61)->seconds(); // a screenshot sent to someone else is too old by now
-        $this->assertFalse($codes->isValid($booking, CheckCode::CHECK_IN, $code));
+        $this->assertFalse($codes->isValid($booking, $code));
+    }
+
+    // ───────── Starting the tour ─────────
+
+    public function test_a_far_away_arrival_does_not_let_the_guide_start(): void
+    {
+        $booking = $this->booking();
+        $trips = app(TripService::class);
+        $this->travelTo($booking->starts_at);
+
+        $trips->arrive($booking, $booking->tour->guide, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->arrive($booking, $booking->tourist, $booking->meeting_lat + 0.02, $booking->meeting_lng); // 2 km away
+
+        $this->actingAs($booking->tour->guide)->post("/guide/bookings/{$booking->id}/start", ['force' => 1])->assertSessionHasErrors('booking');
+        $this->assertSame(BookingStatus::Booked, $booking->fresh()->status);
+    }
+
+    public function test_group_tour_starts_for_everybody_or_is_force_started_without_missing_guests(): void
+    {
+        $guide = $this->guide();
+        $tour = $this->tour($guide, 'group');
+        $slot = $tour->slots()->create(['starts_at' => now()->addDays(3)->setTime(10, 0), 'capacity' => 6]);
+        $bookings = app(BookingService::class);
+        [$anna, $ben, $late] = User::factory()->count(3)->create()->all();
+        $a = $bookings->book($anna, $tour, new Party(1), $slot);
+        $b = $bookings->book($ben, $tour, new Party(2), $slot->fresh());
+        $c = $bookings->book($late, $tour, new Party(1), $slot->fresh());
+        $trips = app(TripService::class);
+        $point = [$a->meeting_lat, $a->meeting_lng];
+
+        // The guide presses "I've arrived" once; it counts for every booking of the date.
+        $this->travelTo($slot->starts_at->copy()->subMinutes(5));
+        $trips->arrive($a, $guide, ...$point);
+        $this->assertTrue($c->hasValidArrival($guide->id));
+
+        $trips->arrive($a, $anna, ...$point);
+        $trips->arrive($b, $ben, ...$point);
+        $this->actingAs($guide)->get("/guide/bookings/{$a->id}")->assertOk()->assertSee('2 of 3 bookings arrived');
+
+        // One guest is missing: no normal start, and no forced start before the waiting time is over.
+        $this->actingAs($guide)->post("/guide/bookings/{$a->id}/start")->assertSessionHasErrors('booking');
+        $this->actingAs($guide)->post("/guide/bookings/{$a->id}/start", ['force' => 1])->assertSessionHasErrors('booking');
+        $this->assertSame(BookingStatus::Booked, $a->fresh()->status);
+
+        // After the waiting time the guide starts without the missing guest.
+        $this->travelTo($slot->starts_at->copy()->addSeconds(config('booking.force_start_after') + 1));
+        $this->actingAs($guide)->post("/guide/bookings/{$a->id}/start", ['force' => 1])->assertSessionHasNoErrors();
+
+        $this->assertSame(BookingStatus::InProgress, $a->fresh()->status);
+        $this->assertSame(BookingStatus::InProgress, $b->fresh()->status);
+        $this->assertSame(BookingStatus::NotStarted, $c->fresh()->status);
+
+        // The missing guest can still object; otherwise the guide is paid for that booking.
+        $this->afterSeconds(config('booking.noshow_objection') + 1);
+        $this->assertSame(BookingStatus::PaidOut, $c->fresh()->status);
+    }
+
+    // ───────── Adults, children and babies ─────────
+
+    public function test_children_pay_half_babies_are_free_and_the_guides_limits_are_kept(): void
+    {
+        $tour = $this->tour(attributes: ['price_cents' => 4000, 'max_adults' => 3, 'max_children' => 2]);
+        $tourist = User::factory()->create();
+        $form = fn (array $party) => $party + ['date' => now()->addDays(3)->toDateString(), 'time' => '10:00'];
+
+        // 2 adults × €40 + 1 child × €20 + 1 baby × €0 = €100
+        $this->actingAs($tourist)->get("/tours/{$tour->id}/checkout?".http_build_query($form(['adults' => 2, 'children' => 1, 'babies' => 1])))
+            ->assertOk()->assertSee('1 × child · €20')->assertSee('1 × baby')->assertSee('€100');
+
+        // The guide's limits: 3 adults, 2 children. No booking without an adult.
+        $post = fn (array $party) => $this->actingAs($tourist)->post("/tours/{$tour->id}/bookings", $form($party));
+        $post(['adults' => 4])->assertSessionHasErrors('booking');
+        $post(['adults' => 1, 'children' => 3])->assertSessionHasErrors('booking');
+        $post(['adults' => 0, 'children' => 1])->assertSessionHasErrors('adults');
+        $post(['adults' => 1, 'babies' => 9])->assertSessionHasErrors('babies');
+        $this->assertSame(0, Booking::count());
+
+        $post(['adults' => 2, 'children' => 1, 'babies' => 1])->assertSessionHasNoErrors();
+        $booking = Booking::sole();
+        $this->assertSame([2, 1, 1, 4, 10000], [$booking->adults, $booking->children, $booking->babies, $booking->people, $booking->price_cents]);
+
+        // A price sent by the browser is ignored.
+        $this->assertSame(10000, $booking->payment->amount_cents);
+    }
+
+    public function test_an_adults_only_tour_refuses_children(): void
+    {
+        $tour = $this->tour(attributes: ['max_children' => 0]);
+
+        $this->expectExceptionMessage('adults only');
+        app(BookingService::class)->book(User::factory()->create(), $tour, new Party(2, 1), startsAt: now()->addDays(2));
+    }
+
+    public function test_on_a_group_date_the_limits_count_for_all_bookings_together_and_babies_take_no_place(): void
+    {
+        $tour = $this->tour(type: 'group', attributes: ['max_adults' => 4, 'max_children' => 2]);
+        $slot = $tour->slots()->create(['starts_at' => now()->addWeek(), 'capacity' => 8]);
+        $service = app(BookingService::class);
+        $book = fn (Party $party) => $service->book(User::factory()->create(), $tour, $party, slot: $slot);
+
+        $book(new Party(3, 1, 2));
+        $this->assertSame(4, $slot->fresh()->booked); // the two babies are not counted
+
+        // One adult place and one child place are left.
+        try {
+            $book(new Party(2));
+            $this->fail('A fifth adult was accepted.');
+        } catch (BookingException $e) {
+            $this->assertStringContainsString('for adults on that date: 1', $e->getMessage());
+        }
+        try {
+            $book(new Party(1, 2));
+            $this->fail('A third child was accepted.');
+        } catch (BookingException $e) {
+            $this->assertStringContainsString('for children on that date: 1', $e->getMessage());
+        }
+
+        $book(new Party(1, 1));
+        $this->assertSame(6, $slot->fresh()->booked);
+    }
+
+    // ───────── The guide pays only for the people who came ─────────
+
+    public function test_the_fee_is_taken_only_for_the_people_the_guide_counted_at_the_start(): void
+    {
+        $guide = $this->guide();
+        $tour = $this->tour($guide, attributes: ['price_cents' => 4000]);
+        $booking = app(BookingService::class)->book(User::factory()->create(), $tour, new Party(3, 2, 1), startsAt: now()->addDays(3));
+        $this->assertSame(3 * 4000 + 2 * 2000, $booking->price_cents); // €160
+
+        $trips = app(TripService::class);
+        $this->travelTo($booking->starts_at->copy()->subMinutes(5));
+        $trips->arrive($booking, $guide, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->arrive($booking, $booking->tourist, $booking->meeting_lat, $booking->meeting_lng);
+        $start = fn (array $count) => $this->actingAs($guide)->post("/guide/bookings/{$booking->id}/start", ['attended' => [$booking->id => $count]]);
+
+        // The guide cannot count more people than were booked, and not zero.
+        $start(['adults' => 4, 'children' => 2])->assertSessionHasErrors('booking');
+        $start(['adults' => 0, 'children' => 0])->assertSessionHasErrors('booking');
+
+        // Two adults and one child came. One adult and one child stayed at the hotel.
+        $start(['adults' => 2, 'children' => 1])->assertSessionHasNoErrors();
+        $booking->refresh();
+        $this->assertSame([2, 1], [$booking->attended_adults, $booking->attended_children]);
+        $this->actingAs($booking->tourist)->get("/bookings/{$booking->id}")->assertOk()->assertSee('2 adults, 1 child');
+
+        $this->travelTo($booking->ends_at);
+        $trips->checkOut($booking, $booking->tourist, app(CheckCode::class)->current($booking));
+        $this->afterSeconds(2 * 3600 + 60);
+
+        // The tourist pays for everybody booked (the places were kept): €160.
+        // The fee is 10% of the people who came: 2 × €40 + 1 × €20 = €100 → €10. The guide gets €150.
+        $payment = $booking->payment->fresh();
+        $this->assertSame([16000, 0, 15000, 1000], [$payment->captured_cents, $payment->released_cents, $payment->transferred_cents, $payment->platformCents()]);
+    }
+
+    public function test_the_head_count_only_works_for_bookings_of_this_start(): void
+    {
+        $booking = $this->booking();
+        $other = $this->booking();
+        $trips = app(TripService::class);
+        $this->travelTo($booking->starts_at->copy()->subMinutes(5));
+        $trips->arrive($booking, $booking->tour->guide, $booking->meeting_lat, $booking->meeting_lng);
+        $trips->arrive($booking, $booking->tourist, $booking->meeting_lat, $booking->meeting_lng);
+
+        // A count for somebody else's booking is ignored.
+        $this->actingAs($booking->tour->guide)->post("/guide/bookings/{$booking->id}/start", ['attended' => [$other->id => ['adults' => 1, 'children' => 0]]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $booking->fresh()->attended_adults);
+        $this->assertNull($other->fresh()->attended_adults);
+        $this->assertSame(BookingStatus::Booked, $other->fresh()->status);
     }
 }

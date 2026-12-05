@@ -88,4 +88,4 @@
 .swipe-card[data-lean='like'] .swipe-stamp-like,
 .swipe-card[data-lean='dislike'] .swipe-stamp-dislike { opacity: 1; }
 
-#map { z-index: 0; }
+#map, .stop-map { z-index: 0; }

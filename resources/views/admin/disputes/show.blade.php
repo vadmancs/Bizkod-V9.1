@@ -12,7 +12,7 @@
                     <h1 class="text-3xl font-extrabold tracking-tight">{{ $dispute->reason->label() }}</h1>
                     <x-booking.status :status="$booking->status" class="text-sm" />
                 </div>
-                <p class="text-stone-600">{{ $booking->tour->title }} · {{ $booking->starts_at->format('j M Y, H:i') }}–{{ $booking->ends_at->format('H:i') }} · {{ $booking->people }} {{ Str::plural('person', $booking->people) }} · opened by the {{ $dispute->opened_by }} {{ $dispute->created_at->diffForHumans() }}</p>
+                <p class="text-stone-600">{{ $booking->tour->title }} · {{ $booking->starts_at->format('j M Y, H:i') }}–{{ $booking->ends_at->format('H:i') }} · {{ $booking->party()->label() }} · opened by the {{ $dispute->opened_by }} {{ $dispute->created_at->diffForHumans() }}</p>
                 @if ($dispute->description)
                     <p class="rounded-xl bg-stone-100 p-3 text-sm">“{{ $dispute->description }}”</p>
                 @endif
@@ -41,8 +41,10 @@
             <section class="card p-5 text-sm">
                 <h2 class="panel-title">Key facts</h2>
                 <dl class="mt-2 grid gap-x-8 gap-y-1 md:grid-cols-2">
-                    <div class="flex justify-between"><dt>Checked in together</dt><dd class="font-semibold">{{ $booking->checked_in_at?->format('H:i:s') ?? 'no' }}</dd></div>
+                    <div class="flex justify-between"><dt>Tour started by guide</dt><dd class="font-semibold">{{ $booking->checked_in_at?->format('H:i:s') ?? 'no' }}</dd></div>
                     <div class="flex justify-between"><dt>Tour closed</dt><dd class="font-semibold">{{ $booking->closed_at ? $booking->closed_at->format('H:i:s').' ('.['qr' => 'joint check-out', 'guide' => 'guide button', 'auto' => 'automatically'][$booking->closed_by].')' : 'no' }}</dd></div>
+                    <div class="flex justify-between"><dt>Booked</dt><dd class="font-semibold">{{ $booking->party()->label() }}</dd></div>
+                    <div class="flex justify-between"><dt>Came (counted by the guide)</dt><dd class="font-semibold">{{ $booking->hasAttendance() ? \App\Support\Party::describe($booking->attended_adults, $booking->attended_children) : '–' }}</dd></div>
                     <div class="flex justify-between"><dt>Planned length</dt><dd class="font-semibold">{{ $booking->tour->durationLabel() }}</dd></div>
                     <div class="flex justify-between"><dt>Actual length</dt><dd class="font-semibold">{{ $booking->checked_in_at && $booking->closed_at ? $booking->checked_in_at->diffForHumans($booking->closed_at, true) : '–' }}</dd></div>
                     <div class="flex justify-between"><dt>Problem reported during the tour</dt><dd class="font-semibold">{{ $booking->problem_flag?->label() ?? 'no' }}</dd></div>
@@ -58,16 +60,16 @@
                         <div class="grid gap-3 md:grid-cols-3">
                             <label class="card flex cursor-pointer items-start gap-2 p-4 text-sm has-checked:border-teal-600 has-checked:bg-teal-50">
                                 <input class="check mt-0.5" type="radio" name="decision" value="paid_out" required @checked(old('decision') === 'paid_out')>
-                                <span><span class="font-bold">Pay the guide</span><br>Guide {{ Money::format($booking->price_cents) }}, tourist €0</span>
+                                <span><span class="font-bold">Charge the tourist, pay the guide</span><br>Tourist charged {{ Money::format($booking->price_cents) }}, guide gets {{ Money::format($booking->price_cents - $booking->attendedFeeCents()) }}</span>
                             </label>
                             <label class="card flex cursor-pointer items-start gap-2 p-4 text-sm has-checked:border-teal-600 has-checked:bg-teal-50">
                                 <input class="check mt-0.5" type="radio" name="decision" value="partial" @checked(old('decision') === 'partial')>
                                 <span><span class="font-bold">Split</span><br>
-                                    <input class="input mt-1 w-24" type="number" name="refund_percent" min="1" max="99" value="{{ old('refund_percent', $dispute->offer_percent ?? 50) }}" aria-label="Percent back to the tourist"> % back to the tourist</span>
+                                    <input class="input mt-1 w-24" type="number" name="refund_percent" min="1" max="99" value="{{ old('refund_percent', $dispute->offer_percent ?? 50) }}" aria-label="Percent of the price that is not charged"> % of the price is not charged</span>
                             </label>
                             <label class="card flex cursor-pointer items-start gap-2 p-4 text-sm has-checked:border-teal-600 has-checked:bg-teal-50">
                                 <input class="check mt-0.5" type="radio" name="decision" value="refunded" @checked(old('decision') === 'refunded')>
-                                <span><span class="font-bold">Refund the tourist</span><br>Tourist {{ Money::format($booking->total_cents) }}, guide €0</span>
+                                <span><span class="font-bold">Do not charge the tourist</span><br>Tourist charged €0, guide gets €0</span>
                             </label>
                         </div>
                         <div>
