@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\GuideReport;
 use App\Services\ReviewService;
 use App\Services\Verification\VerificationService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -52,7 +53,11 @@ class FeedbackController extends Controller
         ]);
 
         $guide = $booking->tour->guide;
-        $booking->report()->create($data + ['guide_id' => $guide->id, 'reporter_id' => $request->user()->id]);
+        try {
+            $booking->report()->create($data + ['guide_id' => $guide->id, 'reporter_id' => $request->user()->id]);
+        } catch (UniqueConstraintViolationException) {
+            abort(422, 'You already reported this booking.');   // two clicks at the same moment
+        }
 
         if (in_array($data['reason'], GuideReport::SUSPENDS, true) && $guide->verification !== null) {
             $verification->suspend($guide->verification, null, 'Report by a tourist: '.GuideReport::REASONS[$data['reason']]);

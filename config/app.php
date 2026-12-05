@@ -65,6 +65,17 @@ return [
     |
     */
 
+    /*
+    | Host names this application answers to (see App\Http\Middleware\TrustedHost).
+    | Add more in .env, separated by commas: TRUSTED_HOSTS=192.168.1.20,demo.example.org
+    */
+    'trusted_hosts' => array_values(array_unique(array_filter([
+        parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST),
+        'localhost',
+        '127.0.0.1',
+        ...explode(',', (string) env('TRUSTED_HOSTS', '')),
+    ]))),
+
     'timezone' => env('APP_TIMEZONE', 'Europe/Belgrade'),
 
     /*

@@ -5,6 +5,7 @@ namespace App\Services\Booking;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\BookingEvent;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * The timers of the booking flow. `php artisan bookings:process-deadlines`
@@ -20,6 +21,22 @@ class Deadlines
         private readonly Settlement $settlement,
         private readonly TripService $trips,
     ) {}
+
+    /** Set while the demo data is being created (see DemoSeeder). */
+    public const SEEDING = 'demo-data-is-being-created';
+
+    /**
+     * What pages and the scheduler call: process(), unless the demo data is
+     * being created right now. The seeder replays past bookings step by step
+     * with the clock set back; a page that is open in some browser must not
+     * "close" those half-made bookings with the real time in between.
+     *
+     * @return int number of bookings that moved on
+     */
+    public function tick(?Booking $only = null): int
+    {
+        return Cache::has(self::SEEDING) ? 0 : $this->process($only);
+    }
 
     /** @return int number of bookings that moved on */
     public function process(?Booking $only = null): int

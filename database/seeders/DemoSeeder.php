@@ -37,6 +37,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -151,6 +152,10 @@ class DemoSeeder extends Seeder
         mt_srand(91);   // the same "random" demo data on every machine
         Mail::fake();   // seeding sends hundreds of booking messages: keep them out of the mail log (the in-app copies stay)
 
+        // Pages that are open in a browser keep asking the server to move bookings on.
+        // Tell them to wait until the demo data is complete (see Deadlines::tick).
+        Cache::put(Deadlines::SEEDING, true, now()->addMinutes(10));
+
         $this->seedTags();
         $this->seedGeography();
         $agencies = $this->seedAccountsAndAgencies();
@@ -159,6 +164,8 @@ class DemoSeeder extends Seeder
         $this->seedTowns($agencies);
         $this->seedActivity();
         $this->seedApplicants();
+
+        Cache::forget(Deadlines::SEEDING);
 
         mt_srand();
     }

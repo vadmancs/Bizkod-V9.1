@@ -20,7 +20,7 @@ class CalendarController extends Controller
             'day' => ['nullable', 'date_format:Y-m-d'],
             'month' => ['nullable', 'date_format:Y-m'],
         ]);
-        $deadlines->process();
+        $deadlines->tick();
 
         $guide = $request->user();
         $day = isset($data['day']) ? Carbon::createFromFormat('Y-m-d', $data['day'])->startOfDay() : today();

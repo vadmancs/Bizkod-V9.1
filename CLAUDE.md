@@ -21,6 +21,7 @@ BizKod 9.1 hackathon project (12 hours, 3 developers). Read `PLAN.md` for scope 
 - Chat goes through `ChatService` (membership, contact filter, unread counts). A group chat has no member list: membership is "has a booking on that date". Never show e-mail addresses in a chat.
 - A guide's stars are calculated from review rows by `ReviewService::refresh()`; never write `rating_avg` by hand.
 - Photos: only free-licence pictures fetched by `tools/fetch-photos.php`, each with an entry in `resources/data/photo-credits.json` (shown on `/credits`). Do not add pictures without a credit entry.
+- Security test: `docs/qa-pentest-report.md`. After changing routes or policies, run `python3 tools/pentest/acl.py` on fresh demo data. New "check, then insert" logic needs a row lock or a unique index (the double-booking bug came from a check without a lock).
 - Demo data only: invented people, `@example.com` e-mails. Do not add real personal data.
 - Write comments and UI text in plain English; teammates are non-native readers.
 - Pages use the full window width (no `max-w-*` wrapper on `<main>`); use grids with more columns on wide screens.

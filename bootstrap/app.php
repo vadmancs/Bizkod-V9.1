@@ -4,6 +4,7 @@ use App\Exceptions\BookingException;
 use App\Http\Middleware\EnsureGuideStage;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\TrustedHost;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(TrustedHost::class);   // before anything builds a link
         $middleware->web(append: [SecurityHeaders::class]);
         $middleware->alias(['role' => EnsureRole::class, 'guide.stage' => EnsureGuideStage::class]);
     })

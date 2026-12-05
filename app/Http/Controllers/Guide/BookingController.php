@@ -32,7 +32,7 @@ class BookingController extends Controller
 
     public function index(Request $request, Deadlines $deadlines): View
     {
-        $deadlines->process();
+        $deadlines->tick();
 
         return view('guide.bookings.index', [
             'bookings' => $request->user()->guideBookings()->with(['tour', 'tourist', 'payment'])->latest('starts_at')->get(),
@@ -42,7 +42,7 @@ class BookingController extends Controller
     public function show(Booking $booking, Deadlines $deadlines): View
     {
         Gate::authorize('actAsGuide', $booking);
-        $deadlines->process($booking);
+        $deadlines->tick($booking);
 
         $booking->refresh()->load(['tour.city', 'tourist', 'payment', 'dispute', 'events.actor']);
 

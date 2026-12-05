@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 // ── Public: anyone can browse ───────────────────────────────────────────
-Route::get('/', DiscoverController::class)->name('discover');
+Route::get('/', DiscoverController::class)->name('discover')->middleware('throttle:discover');
 Route::get('/tours/{tour}', [TourController::class, 'show'])->name('tours.show');
 Route::get('/guides/{guide}', [GuideController::class, 'show'])->name('guides.show');
 Route::get('/guides/{guide}/photo', [GuideController::class, 'photo'])->name('guides.photo');

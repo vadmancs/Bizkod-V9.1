@@ -8,15 +8,15 @@
         @endif
     </p>
 
-    <div class="grid gap-3 xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
         @forelse ($conversations as $conversation)
             @php $last = $conversation->lastMessage; @endphp
-            <a href="{{ route('chats.show', $conversation) }}" class="card card-link flex items-center gap-4 p-4">
+            <a href="{{ route('chats.show', $conversation) }}" class="card card-link flex min-w-0 items-center gap-4 p-4">
                 <span @class(['flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-extrabold', $conversation->isGroup() ? 'bg-sun/15 text-sun' : 'cover-'.($conversation->id % 6).' text-white']) aria-hidden="true">
                     {{ $conversation->isGroup() ? '👥' : mb_substr($conversation->titleFor(auth()->user()), 0, 1) }}
                 </span>
                 <span class="min-w-0 flex-1">
-                    <span class="flex items-center gap-2">
+                    <span class="flex min-w-0 items-center gap-2">
                         <span class="truncate font-bold">{{ $conversation->titleFor(auth()->user()) }}</span>
                         <span class="chip shrink-0">{{ $conversation->isGroup() ? 'Group' : 'Private' }}</span>
                     </span>

@@ -26,7 +26,7 @@ class BookingController extends Controller
 
     public function index(Request $request, Deadlines $deadlines): View
     {
-        $deadlines->process();
+        $deadlines->tick();
 
         return view('bookings.index', [
             'bookings' => $request->user()->bookings()->with(['tour.city', 'tour.guide', 'tour.stops', 'payment', 'review'])->latest('starts_at')->get(),
@@ -75,7 +75,7 @@ class BookingController extends Controller
     public function show(Booking $booking, Deadlines $deadlines): View
     {
         Gate::authorize('actAsTourist', $booking);
-        $deadlines->process($booking);
+        $deadlines->tick($booking);
 
         $booking->refresh()->load(['tour.city', 'tour.guide.guideProfile', 'payment', 'dispute', 'events.actor', 'review', 'report']);
 
@@ -103,7 +103,7 @@ class BookingController extends Controller
     public function status(Booking $booking, Deadlines $deadlines): JsonResponse
     {
         Gate::authorize('view', $booking);
-        $deadlines->process($booking);
+        $deadlines->tick($booking);
 
         return response()->json(['version' => $booking->refresh()->version()]);
     }

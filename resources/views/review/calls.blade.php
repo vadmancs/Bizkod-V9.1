@@ -1,13 +1,13 @@
 <x-layout title="Call calendar">
     <h1 class="mb-4 text-2xl font-extrabold tracking-tight">Verification calls</h1>
     <x-review-nav />
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section class="card p-6">
             <h2 class="panel-title">Booked calls ({{ $upcoming->count() }})</h2>
             <ul class="mt-3 divide-y divide-line text-sm">
                 @forelse ($upcoming as $call)
                     <li class="flex flex-wrap items-center gap-3 py-3">
-                        <span class="w-40 font-bold">{{ $call->starts_at->format('D j M, H:i') }}</span>
+                        <span class="w-full font-bold sm:w-40">{{ $call->starts_at->format('D j M, H:i') }}</span>
                         <span class="flex-1">{{ $call->guide->name }}</span>
                         @if ($call->guide->verification)
                             <a class="link" href="{{ route('review.applications.show', $call->guide->verification) }}">Application</a>

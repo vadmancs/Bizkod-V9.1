@@ -219,7 +219,7 @@
 
         <aside class="space-y-4">
             <x-booking.money :booking="$booking" for="guide" />
-            <x-booking.timeline :booking="$booking" />
+            <x-booking.timeline :booking="$booking" for="guide" />
         </aside>
     </div>
 </x-layout>

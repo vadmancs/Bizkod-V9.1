@@ -70,6 +70,13 @@ class BookingService
         }
 
         $booking = DB::transaction(function () use ($tourist, $tour, $party, $slot, $startsAt, $note) {
+            // One booking at a time per guide and per tourist. Without these two row locks, two
+            // requests at the same moment could both pass the "is this time still free?" checks
+            // below and book the same guide (or the same tourist) twice. Always guide first, then
+            // tourist, so two bookings can never wait for each other.
+            User::whereKey($tour->guide_id)->lockForUpdate()->first();
+            User::whereKey($tourist->id)->lockForUpdate()->first();
+
             if ($tour->isGroup()) {
                 // Lock the date so two people cannot take the last place at the same moment.
                 $slot = TourSlot::whereKey($slot->id)->lockForUpdate()->firstOrFail();

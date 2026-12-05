@@ -245,7 +245,7 @@ Timers (complaint windows, meeting window, auto-close) are handled by `Deadlines
 
 ### Tests
 
-**76 automated tests, 865 assertions, all passing** (`php artisan test`): booking flow and money split, guide verification, chat and reviews, recommender (cold start, a swipe changes the ranking, exploration, consent off), discovery, and a `SecurityTest` that proves strangers are refused on every write action.
+**84 automated tests** (`php artisan test`): booking flow and money split, guide verification, chat and reviews, recommender (cold start, a swipe changes the ranking, exploration, consent off), discovery, and a `SecurityTest` that proves strangers are refused on every write action.
 
 ### Can it grow with the business?
 
@@ -317,7 +317,7 @@ composer install
 npm install && npm run build
 cp .env.example .env && php artisan key:generate   # then set the DB password
 php artisan migrate:fresh --seed
-php artisan test                                   # 76 tests
+php artisan test                                   # 84 tests
 ```
 
 Open http://localhost/Bizkod/ (XAMPP) or run `php artisan serve`. Set `APP_DEBUG=false` before presenting.

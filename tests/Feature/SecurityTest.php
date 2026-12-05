@@ -6,8 +6,10 @@ use App\Enums\BookingStatus;
 use App\Enums\ComplaintReason;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Providers\AppServiceProvider;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\TripService;
+use App\Services\Chat\ChatService;
 use App\Services\DocumentVault;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -267,5 +269,91 @@ class SecurityTest extends TestCase
         $this->actingAs($booking->tour->guide)->get('/messages')->assertOk()->assertSee('New booking: '.$booking->tour->title);
         $this->actingAs($stranger)->get('/messages')->assertOk()->assertDontSee($booking->tour->title);
         $this->get('/logout');
+    }
+
+    // ───────── Found by the QA and penetration test (docs/qa-pentest-report.md) ─────────
+
+    public function test_requests_for_a_foreign_host_name_are_refused(): void
+    {
+        // Links are built from the Host header, so only our own names may be used.
+        $this->get('http://evil.example/login')->assertStatus(400);
+        $this->get('http://localhost/login')->assertOk()->assertDontSee('evil.example');
+
+        config(['app.trusted_hosts' => ['localhost', '192.168.1.20']]);
+        $this->get('http://192.168.1.20/login')->assertOk();
+    }
+
+    public function test_one_address_cannot_try_a_password_on_many_accounts(): void
+    {
+        foreach (range(1, 20) as $n) {
+            $this->post('/login', ['email' => "user{$n}@example.com", 'password' => 'Password1'])->assertSessionHasErrors();
+        }
+
+        $this->post('/login', ['email' => 'user21@example.com', 'password' => 'Password1'])->assertStatus(429);
+    }
+
+    public function test_ids_in_addresses_must_be_plain_numbers(): void
+    {
+        $tour = $this->tour();
+
+        $this->get("/tours/{$tour->id}")->assertOk();
+        foreach (["/tours/{$tour->id}abc", "/tours/{$tour->id}.0", "/tours/+{$tour->id}", "/guides/{$tour->guide_id}'", "/tours/{$tour->id}%20OR%201=1"] as $url) {
+            $this->get($url)->assertNotFound();
+        }
+    }
+
+    public function test_the_search_page_is_rate_limited(): void
+    {
+        foreach (range(1, 90) as $n) {
+            $this->get('/?q=walk')->assertOk();
+        }
+
+        $this->get('/?q=walk')->assertStatus(429)->assertSee('Too many requests');
+    }
+
+    public function test_debug_pages_are_only_for_the_machine_the_app_runs_on(): void
+    {
+        // Even with APP_DEBUG left on, AppServiceProvider switches debug off for every other address.
+        $this->assertTrue(AppServiceProvider::isThisMachine('127.0.0.1'));
+        $this->assertTrue(AppServiceProvider::isThisMachine('::1'));
+        foreach (['192.168.1.77', '10.0.0.5', '8.8.8.8', '127.0.0.1.evil', '', null] as $ip) {
+            $this->assertFalse(AppServiceProvider::isThisMachine($ip));
+        }
+    }
+
+    public function test_error_pages_are_our_own_and_show_no_technical_details(): void
+    {
+        config(['app.debug' => false]);
+
+        $this->get('/tours/999999')->assertNotFound()->assertSee('Page not found')->assertDontSee('Stack trace')->assertDontSee('vendor/');
+        $this->actingAs(User::factory()->create())->get('/admin/disputes')->assertForbidden()->assertSee('not for your account');
+    }
+
+    public function test_the_tourist_does_not_see_how_the_money_is_shared_and_a_double_report_is_refused_cleanly(): void
+    {
+        $booking = $this->booking();
+        $this->checkIn($booking);
+        $this->travelTo($booking->ends_at);
+        app(TripService::class)->endByGuide($booking, $booking->tour->guide, null, null);
+        $this->afterSeconds(73 * 3600);
+
+        // Both see what was charged; only the guide sees the platform's fee.
+        $this->actingAs($booking->tourist)->get("/bookings/{$booking->id}")->assertOk()->assertSee('Tourist charged')->assertDontSee('Platform fee');
+        $this->actingAs($booking->tour->guide)->get("/guide/bookings/{$booking->id}")->assertOk()->assertSee('Platform fee');
+
+        $report = ['reason' => 'other', 'description' => 'The guide was very rude to us.'];
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/report", $report)->assertSessionHasNoErrors();
+        $this->actingAs($booking->tourist)->post("/bookings/{$booking->id}/report", $report)->assertStatus(422);
+    }
+
+    public function test_the_chat_feed_works_without_saying_what_the_page_already_has(): void
+    {
+        $booking = $this->booking();
+        $chat = app(ChatService::class);
+        $conversation = $chat->forBooking($booking);
+        $chat->send($conversation, $booking->tourist, 'Hello!');
+
+        $this->actingAs($booking->tour->guide)->getJson("/chats/{$conversation->id}/messages")->assertOk()->assertJsonCount(1, 'messages');
+        $this->actingAs($booking->tour->guide)->getJson("/chats/{$conversation->id}/messages?after=abc")->assertStatus(422);
     }
 }

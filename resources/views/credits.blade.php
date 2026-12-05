@@ -5,9 +5,9 @@
         Each one is free to use under the licence named next to it. We cropped the pictures and made them smaller; nothing else was changed.
         Thank you to the photographers. The names of the towns and places link to our pages; “original” opens the picture on Wikimedia Commons.
     </p>
-    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         @forelse ($credits as $path => $credit)
-            <article class="card flex gap-3 p-3 text-sm">
+            <article class="card flex min-w-0 gap-3 p-3 text-sm">
                 <img class="h-16 w-24 shrink-0 rounded-lg object-cover" src="{{ asset($path) }}" alt="" loading="lazy">
                 <div class="min-w-0">
                     <p class="truncate font-bold">{{ $credit['name'] }}</p>

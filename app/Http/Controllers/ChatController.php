@@ -58,7 +58,8 @@ class ChatController extends Controller
     public function poll(Request $request, Conversation $conversation): JsonResponse
     {
         Gate::authorize('view', $conversation);
-        $after = (int) $request->validate(['after' => ['nullable', 'integer', 'min:0']])['after'] ?? 0;
+        $request->validate(['after' => ['nullable', 'integer', 'min:0']]);
+        $after = $request->integer('after');   // 0 when the page does not say what it already has
 
         $messages = $conversation->messages()->where('id', '>', $after)->with('sender')->limit(100)->get();
         if ($messages->isNotEmpty()) {

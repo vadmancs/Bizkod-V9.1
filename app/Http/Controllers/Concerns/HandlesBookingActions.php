@@ -37,7 +37,7 @@ trait HandlesBookingActions
             'demo_location' => ['nullable', Rule::in(['meeting', 'far', 'none'])],
         ]);
 
-        if (config('booking.demo_mode') && isset($data['demo_location'])) {
+        if (config('booking.demo_mode') && ! app()->isProduction() && isset($data['demo_location'])) {
             return match ($data['demo_location']) {
                 'meeting' => [$booking->meeting_lat + 0.0003, $booking->meeting_lng, true],  // about 30 m away
                 'far' => [$booking->meeting_lat + 0.02, $booking->meeting_lng, true],        // about 2 km away

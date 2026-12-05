@@ -35,7 +35,7 @@ First time on a new machine:
 setfacl -R -m "u:daemon:rwX,d:u:daemon:rwX,u:$(id -u):rwX,d:u:$(id -u):rwX" storage bootstrap/cache
 ```
 
-Tests: `php artisan test` (76 tests, in-memory SQLite). To run them on MySQL too, create a
+Tests: `php artisan test` (84 tests, in-memory SQLite). To run them on MySQL too, create a
 `localoop_test` database and run `DB_CONNECTION=mysql DB_DATABASE=localoop_test php artisan test`.
 
 ### Demo accounts (password for all: `password`)
@@ -47,9 +47,13 @@ Tests: `php artisan test` (76 tests, in-memory SQLite). To run them on MySQL too
 | `jovana@example.com`, `stefan@example.com`, `aron@example.com` | Guides | To play the guide side of a booking. Stefan has no payout details yet: his earnings are held |
 | `tamara@`, `marko@`, `sara@`, `petar@`, `nikola@`, `ivana@example.com` | Guide applicants | One in each verification step: e-mail/phone → documents → pick a call → waiting → new photo asked → rejected |
 | `emese@example.com`, `dusan@example.com` | Guides | Suspended after a report · licence expired |
-| `layla.haddad@example.com`, `aiko.mori@example.com` | Travellers | Layla has a private chat with Milica; Aiko is in the group chat of tomorrow's tour |
+| `hannah.weber@example.com`, `aiko.mori@example.com` | Travellers | Hannah has a private chat with Milica; Aiko is in the group chat of tomorrow's tour |
 | `admin@example.com` | Admin | Guide verification (applications, call calendar, monitoring, audit log) and disputes |
 | `agency@example.com` | Agency (Panonija Tours, Novi Sad) | Badge requests from guides; reviews guide applications of its own city only |
+
+### Showing it on a phone
+
+The app only answers to `localhost` (a forged host name could otherwise put foreign links into notifications). To open it from another device in the same Wi-Fi, put the laptop's address into `.env`: `TRUSTED_HOSTS=192.168.1.20`.
 
 ## The booking and payment flow
 
@@ -152,7 +156,8 @@ app/Policies/                            who may do what with a tour / booking
 config/booking.php                       every rule and time limit of the flow in one place
 config/recommendation.php                all weights of the recommender
 database/seeders/                        demo data: Serbia only (4 regions, 37 towns, 126 places, about 160 tours, 150 bookings, 80 reviews)
-tests/Feature/                           76 tests: booking flow, guide verification, chat, reviews, recommender, security rules
+tests/Feature/                           84 tests: booking flow, guide verification, chat, reviews, recommender, security rules
+tools/pentest/                           the access-control matrix of the penetration test (docs/qa-pentest-report.md)
 ```
 
 ## Security and data protection
@@ -162,6 +167,7 @@ tests/Feature/                           76 tests: booking flow, guide verificat
 | Stolen passwords | Hashed with bcrypt; min. 10 characters with mixed case and a number; in production also checked against known breaches |
 | Password guessing | 5 login attempts per minute per e-mail + IP (Laravel Fortify) |
 | Becoming admin | Role is never taken from a form: registration only allows tourist/guide, and `role` is not mass-assignable |
+| Double booking, forged host names, password spraying | Found by our own penetration test and fixed – see `docs/qa-pentest-report.md` (13 findings, all fixed; 6 open points that need server settings) |
 | Touching other people's data | Policies on every tour, booking and dispute action; tests prove a stranger gets "403 Forbidden" |
 | Cross-site scripting (XSS) | All output escaped; JavaScript only uses `textContent`; strict Content-Security-Policy (no inline scripts, no CDNs, no `eval`) |
 | Forged requests (CSRF) | CSRF token on every form and fetch call; the QR link only pre-fills the code, a button press is still needed |

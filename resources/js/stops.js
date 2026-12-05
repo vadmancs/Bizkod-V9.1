@@ -70,7 +70,7 @@ function move(id, step) {
 function button(label, title, onClick) {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'btn px-2 py-1 text-xs';
+    node.className = 'btn size-9 p-0 text-sm';   // big enough for a finger
     node.textContent = label;
     node.title = title;
     node.setAttribute('aria-label', title);

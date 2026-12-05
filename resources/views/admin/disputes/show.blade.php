@@ -90,7 +90,7 @@
 
         <aside class="space-y-4">
             <x-booking.money :booking="$booking" for="admin" />
-            <x-booking.timeline :booking="$booking" />
+            <x-booking.timeline :booking="$booking" for="admin" />
             <section class="card p-5">
                 <h2 class="panel-title">Private chat of the two</h2>
                 <ol class="mt-3 space-y-2 text-sm">

@@ -1,4 +1,4 @@
-@props(['booking'])
+@props(['booking', 'for' => 'tourist'])
 {{-- The evidence log. Both sides see the same facts; exact GPS points are never shown, only the distance. --}}
 <section class="card p-5">
     <h2 class="panel-title">What happened</h2>
@@ -17,6 +17,8 @@
                 </p>
                 @foreach ($event->details ?? [] as $key => $value)
                     @continue($key === 'simulated_location')
+                    {{-- How the charged amount is shared between guide and platform is not the tourist's business. --}}
+                    @continue($for === 'tourist' && in_array($key, ['guide', 'platform fee'], true))
                     <p class="text-mist">{{ Str::of($key)->replace('_', ' ')->ucfirst() }}: {{ is_bool($value) ? ($value ? 'yes' : 'no') : $value }}</p>
                 @endforeach
             </li>

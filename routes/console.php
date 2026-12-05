@@ -16,7 +16,7 @@ Artisan::command('inspire', function () {
 | Locally: `php artisan schedule:work`.
 */
 Artisan::command('bookings:process-deadlines', function (Deadlines $deadlines) {
-    $this->info($deadlines->process().' booking(s) moved on.');
+    $this->info($deadlines->tick().' booking(s) moved on.');
 })->purpose('Pay out, refund or close bookings whose deadline has passed');
 
 Artisan::command('bookings:purge-locations', function (Deadlines $deadlines) {

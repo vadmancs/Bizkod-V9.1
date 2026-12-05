@@ -17,6 +17,7 @@ class SecurityHeaders
     {
         $response = $next($request);
 
+        header_remove('X-Powered-By');   // do not tell visitors which PHP version runs here
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

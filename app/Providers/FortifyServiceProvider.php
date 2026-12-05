@@ -22,11 +22,16 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::registerView(fn () => view('auth.register'));
 
-        // Brute-force protection: 5 login attempts per minute per e-mail + IP address.
+        // Brute-force protection, two limits at once:
+        //  - 5 attempts a minute for one account from one address (guessing one person's password);
+        //  - 20 attempts a minute from one address in total (trying one common password on many accounts).
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                Limit::perMinute(20)->by('login-ip|'.$request->ip()),
+            ];
         });
     }
 }

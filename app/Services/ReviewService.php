@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\GuideProfile;
 use App\Models\Review;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,15 +24,20 @@ class ReviewService
             throw new BookingException('This booking cannot be reviewed.');
         }
 
-        return DB::transaction(function () use ($booking, $rating, $comment) {
-            $review = $booking->review()->create([
-                'tour_id' => $booking->tour_id, 'guide_id' => $booking->tour->guide_id, 'tourist_id' => $booking->tourist_id,
-                'rating' => $rating, 'comment' => $comment ?: null,
-            ]);
-            $this->refresh($review->guide_id);
+        try {
+            return DB::transaction(function () use ($booking, $rating, $comment) {
+                $review = $booking->review()->create([
+                    'tour_id' => $booking->tour_id, 'guide_id' => $booking->tour->guide_id, 'tourist_id' => $booking->tourist_id,
+                    'rating' => $rating, 'comment' => $comment ?: null,
+                ]);
+                $this->refresh($review->guide_id);
 
-            return $review;
-        });
+                return $review;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two clicks at the same moment: the database lets only one review per booking in.
+            throw new BookingException('You have already reviewed this booking.');
+        }
     }
 
     /** The guide's public answer to a review of their own tour. It can be changed later. */
