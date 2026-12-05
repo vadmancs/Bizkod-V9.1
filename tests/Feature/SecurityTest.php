@@ -6,9 +6,12 @@ use App\Enums\BookingStatus;
 use App\Enums\ComplaintReason;
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\Booking\BookingService;
 use App\Services\Booking\TripService;
+use App\Services\DocumentVault;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Concerns\BuildsMarketplace;
 use Tests\TestCase;
 
@@ -31,7 +34,7 @@ class SecurityTest extends TestCase
 
     public function test_registration_creates_a_tourist_and_rejects_weak_passwords(): void
     {
-        $form = ['name' => 'Tina', 'email' => 'tina@example.com', 'role' => 'tourist'];
+        $form = ['name' => 'Tina', 'email' => 'tina@example.com', 'role' => 'tourist', 'terms' => 1];
 
         $this->post('/register', $form + ['password' => 'short', 'password_confirmation' => 'short'])->assertSessionHasErrors('password');
 
@@ -221,5 +224,48 @@ class SecurityTest extends TestCase
         $this->assertStringContainsString($user->email, $json);
         $this->assertStringNotContainsString($other->email, $json);
         $this->assertStringNotContainsString('password', $json);
+    }
+
+    public function test_an_account_with_open_bookings_cannot_be_deleted_and_uploads_are_removed_with_the_account(): void
+    {
+        Storage::fake('local');
+        $booking = $this->booking();
+        $guide = $booking->tour->guide;
+        $photo = app(DocumentVault::class)->storeContent('png-bytes', 'image/png', "profiles/{$guide->id}");
+        $guide->guideProfile->forceFill(['photo' => $photo])->save();
+
+        // The tourist's card is reserved for this booking: neither side can disappear now.
+        foreach ([$booking->tourist, $guide] as $user) {
+            $this->actingAs($user)->delete('/my-data', ['password' => 'password'])->assertSessionHasErrors('password');
+        }
+        $this->assertSame(2, User::whereIn('id', [$guide->id, $booking->tourist_id])->count());
+
+        app(BookingService::class)->cancelByGuide($booking);
+        $this->actingAs($guide)->delete('/my-data', ['password' => 'password'])->assertSessionHasNoErrors();
+        $this->assertNull(User::find($guide->id));
+        Storage::disk('local')->assertMissing($photo['path']);
+    }
+
+    public function test_new_accounts_from_one_address_are_limited(): void
+    {
+        $form = fn (int $n) => ['name' => 'Bot', 'email' => "bot{$n}@example.com", 'role' => 'tourist', 'terms' => 1, 'password' => 'Str0ngPassword', 'password_confirmation' => 'Str0ngPassword'];
+
+        foreach (range(1, 5) as $n) {
+            $this->post('/register', $form($n))->assertSessionHasNoErrors();
+            $this->post('/logout');
+        }
+        $this->post('/register', $form(6))->assertSessionHasErrors('email');
+        $this->assertSame(5, User::count());
+    }
+
+    public function test_booking_messages_go_only_to_the_two_people_on_the_booking(): void
+    {
+        $booking = $this->booking();
+        $stranger = User::factory()->create();
+
+        $this->actingAs($booking->tourist)->get('/messages')->assertOk()->assertSee('Booked: '.$booking->tour->title);
+        $this->actingAs($booking->tour->guide)->get('/messages')->assertOk()->assertSee('New booking: '.$booking->tour->title);
+        $this->actingAs($stranger)->get('/messages')->assertOk()->assertDontSee($booking->tour->title);
+        $this->get('/logout');
     }
 }

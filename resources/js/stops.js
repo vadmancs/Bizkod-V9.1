@@ -19,6 +19,7 @@ const citySelect = document.getElementById('city_id');
 
 const byId = new Map(places.map((place) => [place.id, place]));
 let chosen = JSON.parse(picker.dataset.selected).filter((id) => byId.has(id)); // ids, in tour order
+const minutes = JSON.parse(picker.dataset.minutes || '{}');                    // place id → planned minutes at the stop
 
 // The script takes over from the plain select (its values are sent as hidden inputs instead).
 picker.querySelector('[data-stop-fallback]').remove();
@@ -31,8 +32,8 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 
 const style = (selected) => ({
-    radius: selected ? 11 : 8, color: '#ffffff', weight: 2,
-    fillColor: selected ? '#e11d48' : '#0f766e', fillOpacity: 0.9,
+    radius: selected ? 11 : 8, color: selected ? '#0c1a22' : '#ffffff', weight: 2,
+    fillColor: selected ? '#f5b041' : '#4f8a8b', fillOpacity: 0.9,
 });
 
 const pins = new Map();
@@ -88,7 +89,7 @@ function render() {
     list.replaceChildren(...chosen.map((id, index) => {
         const place = byId.get(id);
         const item = document.createElement('li');
-        item.className = 'flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm';
+        item.className = 'flex items-center gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-sm';
 
         const number = document.createElement('span');
         number.className = 'step-number';
@@ -107,8 +108,22 @@ function render() {
         input.name = 'stops[]';
         input.value = id;
 
+        // Optional: planned minutes at this stop (sent as stop_minutes[place id]).
+        const stay = document.createElement('input');
+        stay.type = 'number';
+        stay.name = `stop_minutes[${id}]`;
+        stay.min = 5;
+        stay.max = 600;
+        stay.step = 5;
+        stay.placeholder = 'min';
+        stay.title = 'Planned minutes at this stop (optional)';
+        stay.setAttribute('aria-label', `Minutes at ${place.name}`);
+        stay.className = 'input w-20 px-2 py-1 text-sm';
+        stay.value = minutes[id] ?? '';
+        stay.addEventListener('input', () => { minutes[id] = stay.value; });
+
         item.append(
-            number, name, input,
+            number, name, input, stay,
             button('↑', 'Move earlier', () => move(id, -1)),
             button('↓', 'Move later', () => move(id, 1)),
             button('✕', 'Remove this stop', () => toggle(id)),

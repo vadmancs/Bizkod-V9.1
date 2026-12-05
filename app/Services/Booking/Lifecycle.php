@@ -29,6 +29,8 @@ use Illuminate\Support\Facades\DB;
  */
 class Lifecycle
 {
+    public function __construct(private readonly BookingNotifier $notifier) {}
+
     /**
      * Run $work on a freshly read, locked copy of the booking.
      *
@@ -77,7 +79,7 @@ class Lifecycle
     {
         $hasLocation = $lat !== null && $lng !== null;
 
-        return $booking->events()->create([
+        $event = $booking->events()->create([
             'actor_id' => $actor?->id,
             'type' => $type,
             'lat' => $hasLocation ? $lat : null,
@@ -85,5 +87,10 @@ class Lifecycle
             'distance_m' => $hasLocation ? Geo::distanceMeters($lat, $lng, $booking->meeting_lat, $booking->meeting_lng) : null,
             'details' => $details ?: null,
         ]);
+
+        // The important moments are also sent to both sides as a message.
+        $this->notifier->notify($booking, $type);
+
+        return $event;
     }
 }

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Concerns;
 
+use App\Enums\VerificationStatus;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\Country;
+use App\Models\PayoutDetail;
 use App\Models\PointOfInterest;
 use App\Models\Tag;
 use App\Models\Tour;
@@ -28,10 +30,22 @@ trait BuildsMarketplace
         return Tag::firstOrCreate(['slug' => strtolower($name)], ['name' => $name, 'emoji' => '⭐']);
     }
 
-    protected function guide(): User
+    /** A verified guide with a profile, working hours every day and payout details. */
+    protected function guide(VerificationStatus $status = VerificationStatus::Verified, bool $payout = true): User
     {
-        $guide = User::factory()->guide()->create();
+        $guide = User::factory()->guide()->create(['username' => 'guide_'.fake()->unique()->numerify('#####'), 'phone' => '+38164'.fake()->unique()->numerify('#######'), 'phone_verified_at' => now()]);
         $guide->guideProfile()->create(['city_id' => $this->city()->id, 'headline' => 'Local guide', 'languages' => ['English'], 'years_experience' => 3]);
+        $guide->verification()->create([
+            'status' => $status, 'city_id' => $this->city()->id, 'languages' => ['English'],
+            'licence_number' => 'TV-'.fake()->unique()->numerify('######'), 'licence_expires_at' => today()->addYear(),
+        ]);
+        $guide->consents()->create(['type' => 'guide_declaration', 'version' => 'test', 'accepted_at' => now()]);
+        foreach (range(1, 7) as $weekday) {
+            $guide->availabilities()->create(['weekday' => $weekday, 'starts' => '00:00', 'ends' => '23:59']);
+        }
+        if ($payout) {
+            PayoutDetail::create(['user_id' => $guide->id, 'type' => 'sole_trader', 'business_name' => 'Test PR', 'pib' => '123456789', 'registration_number' => '12345678', 'bank_account' => '160000000000000000']);
+        }
 
         return $guide;
     }

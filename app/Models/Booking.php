@@ -61,6 +61,32 @@ class Booking extends Model
         return $this->hasOne(Dispute::class);
     }
 
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    public function report(): HasOne
+    {
+        return $this->hasOne(GuideReport::class);
+    }
+
+    /** Only a tour that really started and was closed without a full refund can be reviewed – once. */
+    public function canBeReviewed(): bool
+    {
+        return $this->hasAttendance()
+            && in_array($this->status, [BookingStatus::PaidOut, BookingStatus::Partial], true)
+            && ! $this->review()->exists();
+    }
+
+    /** The tourist was really there: the tour started for this booking, or they proved arriving at the meeting point. */
+    public function canBeReported(): bool
+    {
+        return $this->status !== BookingStatus::Cancelled
+            && $this->starts_at->isPast()
+            && ($this->hasAttendance() || $this->hasValidArrival($this->tourist_id));
+    }
+
     public function events(): HasMany
     {
         return $this->hasMany(BookingEvent::class)->orderBy('id');

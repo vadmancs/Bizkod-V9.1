@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,7 +24,7 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-    protected $fillable = ['name', 'email', 'password', 'bio'];
+    protected $fillable = ['name', 'email', 'password', 'bio', 'username', 'phone'];
 
     /** @var list<string> */
     protected $hidden = ['password', 'remember_token'];
@@ -34,6 +35,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
@@ -56,6 +58,17 @@ class User extends Authenticatable
         return $this->role === UserRole::Admin;
     }
 
+    public function isAgency(): bool
+    {
+        return $this->role === UserRole::Agency;
+    }
+
+    /** Admins and agencies review guide applications. */
+    public function isReviewer(): bool
+    {
+        return $this->isAdmin() || $this->isAgency();
+    }
+
     public function isTourist(): bool
     {
         return $this->role === UserRole::Tourist;
@@ -64,6 +77,68 @@ class User extends Authenticatable
     public function guideProfile(): HasOne
     {
         return $this->hasOne(GuideProfile::class);
+    }
+
+    /** Where this guide is in the verification process. */
+    public function verification(): HasOne
+    {
+        return $this->hasOne(GuideVerification::class);
+    }
+
+    /** Only verified guides have tours that tourists can see and book. */
+    public function isVerifiedGuide(): bool
+    {
+        // Asked with a query when the relation is not loaded, so it also works on lists of users.
+        return $this->relationLoaded('verification')
+            ? $this->verification?->status === VerificationStatus::Verified
+            : $this->verification()->where('status', VerificationStatus::Verified)->exists();
+    }
+
+    public function verificationAudits(): HasMany
+    {
+        return $this->hasMany(VerificationAudit::class, 'guide_id');
+    }
+
+    public function consents(): HasMany
+    {
+        return $this->hasMany(Consent::class);
+    }
+
+    public function payoutDetail(): HasOne
+    {
+        return $this->hasOne(PayoutDetail::class);
+    }
+
+    /** Can this guide's earnings be sent, or are they held until payout details exist? */
+    public function canBePaid(): bool
+    {
+        return (bool) ($this->relationLoaded('payoutDetail') ? $this->payoutDetail : $this->payoutDetail()->first())?->isComplete();
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(OutboxMessage::class)->latest('id');
+    }
+
+    /** Weekly working hours of a guide: weekday (1 = Monday) → row with starts / ends. */
+    public function availabilities(): HasMany
+    {
+        return $this->hasMany(GuideAvailability::class);
+    }
+
+    public function daysOff(): HasMany
+    {
+        return $this->hasMany(GuideDayOff::class);
+    }
+
+    public function reviewsReceived(): HasMany
+    {
+        return $this->hasMany(Review::class, 'guide_id')->latest();
+    }
+
+    public function badgeApplications(): HasMany
+    {
+        return $this->hasMany(BadgeApplication::class, 'guide_id');
     }
 
     public function agency(): HasOne

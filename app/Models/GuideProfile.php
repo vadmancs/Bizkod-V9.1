@@ -11,7 +11,7 @@ class GuideProfile extends Model
 
     protected function casts(): array
     {
-        return ['languages' => 'array', 'rating_avg' => 'float'];
+        return ['languages' => 'array', 'rating_avg' => 'float', 'photo' => 'array', 'terms_accepted_at' => 'datetime'];
     }
 
     public function user(): BelongsTo

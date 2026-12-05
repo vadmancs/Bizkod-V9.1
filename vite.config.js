@@ -16,6 +16,13 @@ export default defineConfig({
         // Normal relative imports work everywhere, so the preloading is switched off.
         modulePreload: false,
     },
+    experimental: {
+        // Same reason: fonts and images named inside the CSS must be found next to the
+        // CSS file ("./font.woff2"), not at /build/assets/… on the server root.
+        renderBuiltUrl(filename, { hostType }) {
+            return hostType === 'css' ? { relative: true } : undefined;
+        },
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],

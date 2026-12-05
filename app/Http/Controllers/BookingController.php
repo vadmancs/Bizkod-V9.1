@@ -77,7 +77,7 @@ class BookingController extends Controller
         Gate::authorize('actAsTourist', $booking);
         $deadlines->process($booking);
 
-        $booking->refresh()->load(['tour.city', 'tour.guide.guideProfile', 'payment', 'dispute', 'events.actor']);
+        $booking->refresh()->load(['tour.city', 'tour.guide.guideProfile', 'payment', 'dispute', 'events.actor', 'review', 'report']);
 
         return view('bookings.show', [
             'booking' => $booking,

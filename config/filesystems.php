@@ -33,7 +33,14 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private uploads (ID photos, contracts). Never served by a URL: only controllers read them.
+            'serve' => false,
+            // Owner and group may read and write, everybody else nothing. The group bit is needed so that
+            // files written from the command line (seeder) and by the web server can be read by both.
+            'permissions' => [
+                'file' => ['public' => 0660, 'private' => 0660],
+                'dir' => ['public' => 0770, 'private' => 0770],
+            ],
             'throw' => false,
             'report' => false,
         ],

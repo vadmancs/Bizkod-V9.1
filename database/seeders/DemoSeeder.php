@@ -5,26 +5,38 @@ namespace Database\Seeders;
 use App\Enums\ComplaintReason;
 use App\Enums\InteractionAction;
 use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
 use App\Models\Agency;
 use App\Models\Badge;
+use App\Models\BadgeApplication;
 use App\Models\Booking;
 use App\Models\City;
 use App\Models\Country;
+use App\Models\GuideReport;
+use App\Models\GuideVerification;
+use App\Models\PayoutDetail;
 use App\Models\PointOfInterest;
+use App\Models\Review;
 use App\Models\Tag;
 use App\Models\Tour;
 use App\Models\User;
+use App\Models\VerificationCall;
 use App\Services\Booking\BookingService;
 use App\Services\Booking\CheckCode;
 use App\Services\Booking\Deadlines;
 use App\Services\Booking\DisputeService;
 use App\Services\Booking\TripService;
+use App\Services\DocumentVault;
 use App\Services\RecommendationService;
+use App\Services\Verification\VerificationService;
 use App\Support\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -107,9 +119,25 @@ class DemoSeeder extends Seeder
         private readonly RecommendationService $recommendations,
     ) {}
 
+    /** Review texts for past tours: [stars, comment]. */
+    private const REVIEWS = [
+        [5, 'The best morning of our trip. It felt like visiting a friend, not like a tour.'],
+        [5, 'Relaxed, funny and full of stories you will not find in a guidebook.'],
+        [4, 'Great route and lovely guide. It ran a little longer than planned.'],
+        [5, null],
+        [4, 'Very good value. Bring comfortable shoes.'],
+        [5, 'Our kids still talk about it. Thank you!'],
+        [3, 'Nice, but quite crowded on the day we went.'],
+    ];
+
+    private int $guideNumber = 0;
+
+    private ?int $adminId = null;
+
     public function run(): void
     {
         mt_srand(91);   // the same "random" demo data on every machine
+        Mail::fake();   // seeding sends hundreds of booking messages: keep them out of the mail log (the in-app copies stay)
 
         $this->seedTags();
         $this->seedGeography();
@@ -119,6 +147,7 @@ class DemoSeeder extends Seeder
         $this->seedTours($agencies);
         $this->seedWorld($agencies);
         $this->seedActivity();
+        $this->seedApplicants();
 
         mt_srand();
     }
@@ -207,16 +236,22 @@ class DemoSeeder extends Seeder
 
         $agencies = [];
         foreach ([
-            ['Panonija Tours', 'agency@example.com', 'A licensed Novi Sad agency that checks and trains local hosts.'],
-            ['Subotica Heritage Guides', 'heritage@example.com', 'An association of licensed guides specialised in Art Nouveau heritage.'],
-            ['Old World Walks', 'oldworld@example.com', 'A European network that checks the licences and references of city guides.'],
-            ['Open Road Collective', 'openroad@example.com', 'An international agency that trains and vouches for local hosts outside Europe.'],
-        ] as [$name, $email, $description]) {
-            $agency = new Agency(['name' => $name, 'description' => $description]);
+            ['Panonija Tours', 'agency@example.com', 'A licensed Novi Sad agency that checks and trains local hosts.', 'Novi Sad'],
+            ['Subotica Heritage Guides', 'heritage@example.com', 'An association of licensed guides specialised in Art Nouveau heritage.', 'Subotica'],
+            ['Old World Walks', 'oldworld@example.com', 'A European network that checks the licences and references of city guides.', null],
+            ['Open Road Collective', 'openroad@example.com', 'An international agency that trains and vouches for local hosts outside Europe.', null],
+        ] as [$name, $email, $description, $city]) {
+            // An agency with a city also reviews the guide applications of that city.
+            $agency = new Agency(['name' => $name, 'description' => $description, 'city_id' => $city ? $this->cities[$city]->id : null]);
             $agency->user_id = $this->user($name, $email, UserRole::Agency)->id;
             $agency->verified_at = now();
             $agency->save();
             $agencies[$name] = $agency;
+        }
+
+        // The admin and the two city agencies take verification calls every day, 08:00–20:00.
+        foreach (User::whereIn('email', ['admin@example.com', 'agency@example.com', 'heritage@example.com'])->pluck('id') as $hostId) {
+            DB::table('call_availabilities')->insert(array_map(fn (int $weekday) => ['user_id' => $hostId, 'weekday' => $weekday, 'starts' => '08:00', 'ends' => '20:00'], range(1, 7)));
         }
 
         return $agencies;
@@ -250,6 +285,8 @@ class DemoSeeder extends Seeder
             if ($agency !== null) {
                 Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$agency]->id, 'granted_at' => now()->subMonths(3)]);
             }
+            // Stefan has not given payout details yet: his earnings are held (shows the banner).
+            $this->verifiedGuide($user, $this->cities[$city], $languages, withPayout: $email !== 'stefan@example.com');
 
             $this->guides[$name] = $user;
         }
@@ -367,6 +404,7 @@ class DemoSeeder extends Seeder
                     if ($n % 3 === 0) {
                         Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$n % count($agencies)]->id, 'granted_at' => now()->subMonths(mt_rand(1, 18))]);
                     }
+                    $this->verifiedGuide($user, $city, $profile->languages);
                     $guides[] = $user;
                 }
 
@@ -398,6 +436,162 @@ class DemoSeeder extends Seeder
                 ], ['History', 'Hidden gems', 'Photography'], array_column($cityPlaces, 0), $n);
             }
         }
+    }
+
+    /**
+     * Every demo guide went through verification: licence checked, working hours
+     * set, payout details given. (Inserted directly – the seeder does not replay
+     * e-mail links and video calls.)
+     *
+     * @param  list<string>  $languages
+     */
+    private function verifiedGuide(User $guide, City $city, array $languages, bool $withPayout = true): void
+    {
+        $this->guideNumber++;
+        $guide->forceFill([
+            'username' => Str::slug(Str::before($guide->email, '@'), '_'),
+            'phone' => '+38160'.str_pad((string) (1000000 + $this->guideNumber * 7919 % 8999999), 7, '0', STR_PAD_LEFT),
+            'phone_verified_at' => now(),
+        ])->save();
+
+        $this->adminId ??= User::where('email', 'admin@example.com')->value('id');
+        $guide->verification()->create([
+            'status' => VerificationStatus::Verified,
+            'licence_number' => 'TV-'.str_pad((string) (10000 + $this->guideNumber * 37), 6, '0', STR_PAD_LEFT),
+            'licence_expires_at' => today()->addDays(200 + $this->guideNumber * 11 % 900),
+            'city_id' => $city->id, 'languages' => $languages,
+            'ministry_consent' => $this->guideNumber % 2 === 0,
+            'ministry_confirmed_at' => $this->guideNumber % 4 === 0 ? now()->subMonths(2) : null,
+            'checklist' => array_fill_keys(array_keys(GuideVerification::CHECKLIST), true),
+            'submitted_at' => now()->subMonths(6), 'decided_by' => $this->adminId, 'decided_at' => now()->subMonths(6),
+        ]);
+        DB::table('verification_audits')->insert([
+            'guide_id' => $guide->id, 'actor_id' => $this->adminId, 'action' => 'approved',
+            'old_status' => 'call_booked', 'new_status' => 'verified', 'created_at' => now()->subMonths(6),
+        ]);
+        DB::table('consents')->insert(array_map(fn (string $type) => [
+            'user_id' => $guide->id, 'type' => $type, 'version' => config("verification.texts.{$type}"), 'accepted_at' => now()->subMonths(6), 'ip' => '127.0.0.1',
+        ], ['guide_declaration', 'terms', 'guide_terms']));
+        DB::table('guide_availabilities')->insert(array_map(fn (int $weekday) => [
+            'user_id' => $guide->id, 'weekday' => $weekday, 'starts' => '06:00', 'ends' => '23:00',
+        ], range(1, 7)));
+        $guide->guideProfile()->update(['terms_accepted_at' => now()->subMonths(6)]);
+
+        if ($withPayout) {
+            PayoutDetail::create([
+                'user_id' => $guide->id, 'type' => 'sole_trader', 'business_name' => $guide->name.' PR',
+                'pib' => (string) (100000000 + $this->guideNumber * 1237), 'registration_number' => (string) (60000000 + $this->guideNumber * 311),
+                'bank_account' => '160'.str_pad((string) ($this->guideNumber * 104729), 13, '0', STR_PAD_LEFT).'42',
+            ]);
+        }
+    }
+
+    /**
+     * Guides in every stage of verification, so the reviewer panel has something to show.
+     * Their "ID photos" are generated grey pictures with a label – no real documents.
+     */
+    private function seedApplicants(): void
+    {
+        // Uploads of an earlier demo database have no owner any more.
+        foreach (['verification', 'payout', 'profiles'] as $folder) {
+            try {
+                Storage::disk('local')->deleteDirectory($folder);
+            } catch (\Throwable) {
+                // A folder made by the web server that this user may not open: leave it (see README, "setfacl").
+            }
+        }
+
+        $vault = app(DocumentVault::class);
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
+        $noviSad = $this->cities['Novi Sad'];
+        $subotica = $this->cities['Subotica'];
+
+        // [name, e-mail, city, status, licence expires in days]
+        $applicants = [
+            ['Petar Vasić', 'petar@example.com', $noviSad, VerificationStatus::CallBooked, 700],
+            ['Sara Jovanović', 'sara@example.com', $noviSad, VerificationStatus::DocumentsUploaded, 400],
+            ['Bence Farkas', 'bence@example.com', $subotica, VerificationStatus::CallBooked, 900],
+            ['Nikola Stanić', 'nikola@example.com', $subotica, VerificationStatus::NeedsResubmission, 300],
+            ['Ivana Lazić', 'ivana@example.com', $noviSad, VerificationStatus::Rejected, 500],
+            ['Marko Đurić', 'marko@example.com', $noviSad, VerificationStatus::ContactVerified, null],
+            ['Tamara Kostić', 'tamara@example.com', $noviSad, VerificationStatus::Registered, null],
+        ];
+
+        foreach ($applicants as $n => [$name, $email, $city, $status, $expiresIn]) {
+            $user = $this->user($name, $email, UserRole::Guide);
+            $user->forceFill([
+                'username' => Str::before($email, '@'), 'phone' => '+3816455500'.(10 + $n),
+                'email_verified_at' => $status === VerificationStatus::Registered ? null : now(),
+                'phone_verified_at' => $status === VerificationStatus::Registered ? null : now(),
+            ])->save();
+            DB::table('consents')->insert(array_map(fn (string $type) => [
+                'user_id' => $user->id, 'type' => $type, 'version' => config("verification.texts.{$type}"), 'accepted_at' => now()->subDays(3), 'ip' => '127.0.0.1',
+            ], $n % 2 === 0 ? ['guide_declaration', 'terms', 'ministry_consent'] : ['guide_declaration', 'terms']));
+
+            $hasDocuments = in_array($status, [VerificationStatus::CallBooked, VerificationStatus::DocumentsUploaded, VerificationStatus::NeedsResubmission], true);
+            $submitted = $expiresIn !== null;
+            $verification = $user->verification()->create([
+                'status' => $status,
+                'ministry_consent' => $n % 2 === 0,
+                'licence_number' => $submitted ? 'TV-0'.(55000 + $n * 113) : null,
+                'licence_expires_at' => $submitted ? today()->addDays($expiresIn) : null,
+                'city_id' => $submitted ? $city->id : null,
+                'languages' => $submitted ? ['English', 'Serbian'] : null,
+                'submitted_at' => $submitted ? now()->subDays(2)->addHours($n) : null,
+                'documents' => $hasDocuments ? collect(GuideVerification::DOCUMENTS)->map(fn (string $label) => $vault->storeContent($this->demoPhoto($label, $name), 'image/png', "verification/{$user->id}"))->all() : null,
+                'resubmit_document' => $status === VerificationStatus::NeedsResubmission ? 'licence_back' : null,
+                'resubmit_message' => $status === VerificationStatus::NeedsResubmission ? 'The photo is blurred, the card number cannot be read.' : null,
+                'rejection_reason' => $status === VerificationStatus::Rejected ? 'The guide ID card shown in the call belongs to another person.' : null,
+                'decided_by' => $status === VerificationStatus::Rejected ? $admin->id : null,
+                'decided_at' => $status === VerificationStatus::Rejected ? now()->subDay() : null,
+            ]);
+            DB::table('verification_audits')->insert([
+                'guide_id' => $user->id, 'actor_id' => $status === VerificationStatus::Rejected ? $admin->id : $user->id,
+                'action' => $status === VerificationStatus::Rejected ? 'rejected' : 'registered', 'old_status' => null, 'new_status' => $status->value,
+                'note' => $verification->rejection_reason, 'created_at' => now()->subDay(),
+            ]);
+
+            if ($status === VerificationStatus::CallBooked) {
+                // Tomorrow morning, five minutes apart.
+                VerificationCall::create(['guide_id' => $user->id, 'host_id' => $admin->id, 'starts_at' => today()->addDay()->setTime(9, 5 * $n), 'room' => 'localoop-verify-demo-'.Str::lower(Str::random(12))]);
+            }
+        }
+
+        // Among the verified guides: one licence that expires soon, one that expired, one suspended after a report.
+        $luka = $this->guides['Luka Marković']->verification;
+        $luka->update(['licence_expires_at' => today()->addDays(12)]);
+        $this->guides['Anna Huber']->verification->update(['licence_expires_at' => today()->addDays(45)]);
+        $this->guides['Inês Costa']->verification->update(['status' => VerificationStatus::LicenceExpired, 'licence_expires_at' => today()->subDays(4)]);
+
+        // A safety report from a traveller who was on a tour with Emese: she is suspended until a person has looked.
+        $emese = $this->guides['Emese Tóth'];
+        $booking = $emese->guideBookings()->where('bookings.status', 'paid_out')->first();
+        if ($booking !== null) {
+            GuideReport::create(['guide_id' => $emese->id, 'reporter_id' => $booking->tourist_id, 'booking_id' => $booking->id, 'reason' => 'safety',
+                'description' => 'We cycled on a busy main road without helmets and the guide did not wait for the children.']);
+            app(VerificationService::class)->suspend($emese->verification, null, 'Report by a tourist: I felt unsafe');
+        }
+
+        // Two guides asked Panonija Tours for its badge.
+        $panonija = Agency::where('name', 'Panonija Tours')->firstOrFail();
+        BadgeApplication::create(['guide_id' => $this->guides['Stefan Ilić']->id, 'agency_id' => $panonija->id, 'message' => 'I have guided street-art walks in Novi Sad for three years and would love to work with you.']);
+        BadgeApplication::create(['guide_id' => $this->guides['Luka Marković']->id, 'agency_id' => $panonija->id, 'message' => 'I sometimes bring Belgrade groups to Novi Sad.']);
+    }
+
+    /** A grey PNG with a label instead of a real ID photo. */
+    private function demoPhoto(string $label, string $name): string
+    {
+        $image = imagecreatetruecolor(600, 400);
+        imagefill($image, 0, 0, imagecolorallocate($image, 226, 232, 240));
+        $ink = imagecolorallocate($image, 51, 65, 85);
+        imagerectangle($image, 10, 10, 589, 389, $ink);
+        imagestring($image, 5, 30, 40, 'DEMO DOCUMENT - NOT A REAL ID', $ink);
+        imagestring($image, 5, 30, 90, Str::ascii($label), $ink);
+        imagestring($image, 5, 30, 140, Str::ascii($name), $ink);
+        ob_start();
+        imagepng($image);
+
+        return (string) ob_get_clean();
     }
 
     /**
@@ -480,6 +674,16 @@ class DemoSeeder extends Seeder
         // …two upcoming bookings…
         $this->bookings->book($travellers[0], $breakfast, new Party(2, 1, 1), startsAt: now()->addDays(4)->setTime(9, 0), note: 'We are vegetarian – is that OK? Our son is 7 and the baby sleeps in a carrier.');
         $this->bookings->book($travellers[1], $tasting, new Party(2, 1), slot: $tasting->slots[1]);
+        // Tomorrow is a full day for her calendar: a private breakfast, then a group tasting walk with two bookings.
+        $this->bookings->book($travellers[5], $breakfast, new Party(2), startsAt: today()->addDay()->setTime(8, 0), note: 'First time in Serbia!');
+        $tomorrow = $tasting->slots()->create(['starts_at' => today()->addDay()->setTime(13, 30), 'capacity' => $tasting->max_group_size]);
+        $this->bookings->book($travellers[6], $tasting, new Party(2, 1), slot: $tomorrow);
+        $this->bookings->book($travellers[7], $tasting, new Party(1), slot: $tomorrow);
+        // She planned how long to stay at each stop of the breakfast tour.
+        foreach ($breakfast->stops as $i => $stop) {
+            $breakfast->stops()->updateExistingPivot($stop->id, ['minutes' => [60, 45, 90][$i] ?? 30]);
+        }
+
         // …and one open dispute that she and the tourist can still settle themselves.
         $this->pastBooking($travellers[2], $breakfast, now()->subDays(2)->setTime(7, 0), 'dispute_shorter');
 
@@ -540,6 +744,15 @@ class DemoSeeder extends Seeder
                 $this->trips->checkOut($booking, $tourist, $this->codes->current($booking));
                 Carbon::setTestNow(now()->addSeconds(config('booking.complaint_window.qr') + 60));
                 $this->deadlines->process($booking);
+
+                // Two out of three travellers leave a review afterwards.
+                if ($booking->id % 3 !== 0) {
+                    [$rating, $comment] = self::REVIEWS[$booking->id % count(self::REVIEWS)];
+                    Review::create([
+                        'booking_id' => $booking->id, 'tour_id' => $tour->id, 'guide_id' => $guide->id, 'tourist_id' => $tourist->id,
+                        'rating' => $rating, 'comment' => $comment, 'created_at' => now()->addHours(5), 'updated_at' => now()->addHours(5),
+                    ]);
+                }
             } else {
                 // The guide ends the tour far too early and the tourist complains.
                 Carbon::setTestNow($start->copy()->addMinutes(55));

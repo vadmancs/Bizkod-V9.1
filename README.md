@@ -30,10 +30,12 @@ First time on a new machine:
   CREATE USER 'localoop'@'localhost' IDENTIFIED BY 'choose-a-password';
   GRANT ALL ON localoop.* TO 'localoop'@'localhost';"
 # 2. Let Apache (user "daemon") write only the two folders Laravel needs:
-setfacl -R -m u:daemon:rwX -m d:u:daemon:rwX storage bootstrap/cache
+#    (Your own user is added too, so the seeder can clean up files the web server uploaded.
+#    Keep the quotes: zsh would otherwise read ":rwX" as part of the variable.)
+setfacl -R -m "u:daemon:rwX,d:u:daemon:rwX,u:$(id -u):rwX,d:u:$(id -u):rwX" storage bootstrap/cache
 ```
 
-Tests: `php artisan test` (52 tests, in-memory SQLite). To run them on MySQL too, create a
+Tests: `php artisan test` (68 tests, in-memory SQLite). To run them on MySQL too, create a
 `localoop_test` database and run `DB_CONNECTION=mysql DB_DATABASE=localoop_test php artisan test`.
 
 ### Demo accounts (password for all: `password`)
@@ -41,14 +43,16 @@ Tests: `php artisan test` (52 tests, in-memory SQLite). To run them on MySQL too
 | E-mail | Role | What to try |
 |---|---|---|
 | `tourist@example.com` | Traveller (new) | Onboarding → Swipe → Discover → book and pay |
-| `guide@example.com` | Guide (Milica) | 2 upcoming bookings, 1 open dispute she can settle, history; create/edit tours |
-| `jovana@example.com`, `stefan@example.com`, `aron@example.com` | Guides | To play the guide side of a booking |
-| `admin@example.com` | Admin | Dispute list and decisions |
-| `agency@example.com` | Agency | Can log in; dashboard not built yet |
+| `guide@example.com` | Guide (Milica) | Calendar with a full day tomorrow (two tours), open dispute she can settle, history; create/edit tours |
+| `jovana@example.com`, `stefan@example.com`, `aron@example.com` | Guides | To play the guide side of a booking. Stefan has no payout details yet: his earnings are held |
+| `tamara@`, `marko@`, `sara@`, `petar@`, `nikola@`, `ivana@example.com` | Guide applicants | One in each verification step: e-mail/phone → documents → pick a call → waiting → new photo asked → rejected |
+| `emese@example.com`, `ines@example.com` | Guides | Suspended after a report · licence expired |
+| `admin@example.com` | Admin | Guide verification (applications, call calendar, monitoring, audit log) and disputes |
+| `agency@example.com` | Agency (Panonija Tours, Novi Sad) | Badge requests from guides; reviews guide applications of its own city only |
 
 ## The booking and payment flow
 
-Built from the team document *"Foglalási és fizetési folyamat"* (in `Documents/`).
+Built from the team document *"Foglalási és fizetési folyamat"* (in `docs/`).
 
 ```
 booked ─▶ in progress ─▶ finished ─▶ tourist charged, guide paid
@@ -80,17 +84,39 @@ booked ─▶ in progress ─▶ finished ─▶ tourist charged, guide paid
 
 On a real server set `BOOKING_DEMO_MODE=false` and run the scheduler (`php artisan schedule:work`, or cron with `schedule:run`) so the timers fire even when nobody has a page open.
 
+## Guides: registration, verification, calendar
+
+Built from `docs/guide-onboarding-spec.md`. Every number is in `config/verification.php`.
+
+1. **Register** (`/register?as=guide`): legal name, username, Serbian phone number, the licence declaration (English + Serbian) and the optional Ministry consent. What was accepted is stored with text version, time and IP address.
+2. **E-mail and phone**: signed link (24 h) and a 6-digit SMS code (10 min, new code after 60 s). Demo: nothing is really sent – the link is under **Messages** and the code is shown on screen.
+3. **Documents**: four photos (JPG/PNG/HEIC, 10 MB) plus card number, expiry date, city, languages. Stored encrypted in private storage; a reviewer sees them only through a signed link that works for 5 minutes.
+4. **Video call**: the guide picks one free 5-minute slot of a reviewer responsible for the city (a Jitsi link). It can be moved until 2 hours before; a reminder goes out one hour before.
+5. **Decision** by an admin (all cities) or an agency (its own city): four manual ticks from the call + automatic checks → approve / ask for one new photo / reject with a reason. After the decision the photos are deleted; only the result, the card number and the expiry date stay. Every step is in a read-only **audit log**.
+6. **Afterwards**: only verified guides have visible tours. A licence that expires hides the tours automatically (reminders 60 and 14 days before). A safety report from a tourist who was really there suspends the guide until a reviewer has looked.
+
+From the booked call onward the guide can prepare a profile (with photo), draft tours, weekly working hours and payout details.
+
+- **Calendar** (`/guide/calendar`, the guide's home): a month with tours and guests per day; for the chosen day a timed route for every tour (meeting point, each stop with arrival time and minutes there, walking distance to the next stop), the guests with their party, the earnings, a map, and "where to go next" between two tours – with a warning when the time is too short.
+- **Working hours and days off**: private tours can only be booked inside them.
+- **Payout details**: sole trader (PIB 9 digits, registration number 8, bank account 18) or a guides' association (plus contract), or "neither yet". Without them the guide can work but payouts are **held** and sent as soon as the details are complete. Numbers are encrypted in the database.
+- **Reviews**: only by a tourist whose tour really started and was closed – once per booking.
+- **Agency badges**: a guide asks an agency, the agency answers; it can take the badge back.
+- **Messages**: an in-app copy of every e-mail and SMS (verification, booking, payout…), because the demo sends nothing for real.
+
+Run on a server: `php artisan schedule:work` (or cron) for `verification:daily`, `verification:call-reminders` and the booking timers.
+
 ## What is built / not built yet
 
 | Built | Not yet |
 |---|---|
-| Sign-up/login with 4 roles | Agency dashboard (own tours, badge applications) |
+| Sign-up/login with 4 roles; guide verification with reviewer panel and audit log | Agencies selling their own tours |
 | Discover: world map, search, filters, pages; tours / guides / places | Custom offers (document 1b) and "guide approves each booking" (1c) |
 | Swipe deck + rule-based recommender with explanations | Rescheduling instead of cancelling |
-| Guide: profile, create/edit tours (stops picked on a map), dates for group tours | Video call / in-app photo when the guide cannot be found (goes to the admin instead) |
-| Booking flow above: pay, cancel, "I've arrived" + guide starts the tour, check-out code, timers, disputes, admin decision | Chat with contact filter, reminders, e-mails |
+| Guide: calendar with day agenda, working hours, profile with photo, tours (stops on a map, minutes per stop), group dates, payout details | Video call / in-app photo when the guide cannot be found (goes to the admin instead) |
+| Booking flow above: pay, cancel, "I've arrived" + guide starts the tour, check-out code, timers, disputes, admin decision | Chat with contact filter; real e-mail and SMS providers (messages are kept in-app) |
 | Evidence log on every booking; GPS points deleted 30 days after closing | Real Stripe Connect (the gateway interface is Stripe-shaped: authorize / capture / release / transfer) |
-| "My data": consent switch, taste profile, export, delete account | Reviews, photo uploads, coupons from a guarantee fund, password reset, 2FA |
+| "My data": consent switch, taste profile, export, delete account; verified reviews; agency badges; reports about guides | "Moments" photos and intro video, instant-booking switch, coupons, password reset, 2FA, real Ministry / APR checks |
 
 ## How it is organised
 
@@ -108,7 +134,7 @@ app/Policies/                            who may do what with a tour / booking
 config/booking.php                       every rule and time limit of the flow in one place
 config/recommendation.php                all weights of the recommender
 database/seeders/                        demo data (41 cities, 124 places, 144 tours, 73 guides, 79 bookings)
-tests/Feature/                           52 tests: booking flow, recommender, security rules
+tests/Feature/                           68 tests: booking flow, guide verification, recommender, security rules
 ```
 
 ## Security and data protection
@@ -143,5 +169,14 @@ Before presenting: set `APP_DEBUG=false` in `.env` so error pages never show int
 - **Timers also run when a booking page is open**, so the demo works without the scheduler. Production: scheduler only.
 - **Recommender scores everything in PHP** – fine for hundreds of items; next: precompute in a queue, then "people who booked X also booked Y".
 - **One time zone** (`Europe/Belgrade`) – next: store UTC, show each city's local time.
-- **Private tours**: any free future time within 60 days – next: the guide's weekly availability calendar.
+- **Head count**: the guide counts who came and nobody confirms it – next: the tourist confirms the number.
+- **One report can suspend a guide** (only for "unsafe" / "not a real guide", and only from a tourist who was there) – next: a second pair of eyes within an hour.
 - **Scanning the QR** opens a link with the phone's own camera app; this needs the site on HTTPS and reachable from the phone. On one laptop, type the 6 digits.
+
+## Look and feel
+
+Dark "dusk" theme: one accent colour (amber `#F5B041`), the Archivo font (bundled, its narrow width is used for the big titles). The colour names (`night`, `panel`, `raised`, `line`, `paper`, `mist`, `sun`) are defined at the top of `resources/css/app.css` – use them instead of Tailwind's `stone`/`teal` colours.
+
+Discover opens with a full-screen destination slider (`resources/js/hero.js`): the 8 cities with the most tours, with their photo as background.
+
+**City photos** live in `public/images/destinations/<city-slug>.jpg` (for example `novi-sad.jpg`, `vrsac.jpg`). The current files are drawn placeholders. To use a real photo, save it with the same name (landscape, about 1600×1000, JPG). Cities without a file show `default.jpg`.

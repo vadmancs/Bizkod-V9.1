@@ -46,7 +46,7 @@ class SwipeController extends Controller
         ]);
 
         $item = Relation::getMorphedModel($data['type'])::findOrFail($data['id']);
-        abort_if($item instanceof Tour && ! $item->isPublished(), 404);
+        abort_if($item instanceof Tour && ! $item->isLive(), 404);
 
         $this->recommendations->record($user, $item, InteractionAction::from($data['direction']));
 

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Enums\VerificationStatus;
 use App\Http\Requests\DiscoverRequest;
+use App\Models\City;
 use App\Models\Country;
 use App\Models\PointOfInterest;
 use App\Models\Tag;
@@ -20,6 +22,9 @@ class DiscoverController extends Controller
     private const MAX_RESULTS = 500;
 
     private const PER_PAGE = 24;
+
+    /** How many cities the big slider at the top shows. */
+    private const HERO_SIZE = 8;
 
     public function __invoke(DiscoverRequest $request, RecommendationService $recommendations): View
     {
@@ -49,6 +54,7 @@ class DiscoverController extends Controller
             'tags' => Tag::orderBy('name')->get(),
             'personalised' => (bool) $user?->personalization_consent,
             'hasTaste' => (bool) $user?->tagScores()->exists(),
+            'destinations' => $this->destinations(),
         ]);
     }
 
@@ -60,6 +66,8 @@ class DiscoverController extends Controller
     {
         return User::query()
             ->where('role', UserRole::Guide)
+            // Only verified guides are shown to tourists.
+            ->whereHas('verification', fn (Builder $q) => $q->where('status', VerificationStatus::Verified))
             ->whereHas('guideProfile', fn (Builder $q) => $q
                 ->when($filters['cities'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('city_id', $ids))
                 ->when($filters['countries'] ?? null, fn (Builder $q, array $ids) => $q->whereHas('city', fn (Builder $q) => $q->whereIn('country_id', $ids)))
@@ -78,6 +86,29 @@ class DiscoverController extends Controller
             ->values();
     }
 
+    /**
+     * The cities with the most published tours, for the slider at the top of the page.
+     *
+     * @return list<array{name: string, country: string, tours: int, photo: string, url: string}>
+     */
+    private function destinations(): array
+    {
+        return City::with('country')
+            ->withCount(['tours' => fn (Builder $q) => $q->published()])
+            ->orderByDesc('tours_count')
+            ->orderBy('name')
+            ->limit(self::HERO_SIZE)
+            ->get()
+            ->map(fn (City $city) => [
+                'name' => $city->name,
+                'country' => $city->country->name,
+                'tours' => $city->tours_count,
+                'photo' => $city->photoUrl(),
+                'url' => route('discover', ['cities' => [$city->id]]).'#explore',
+            ])
+            ->all();
+    }
+
     /** One page of an already sorted list, keeping the filters in the page links. */
     private function paginate(Collection $items, DiscoverRequest $request): LengthAwarePaginator
     {
@@ -86,6 +117,7 @@ class DiscoverController extends Controller
         return new LengthAwarePaginator($items->forPage($page, self::PER_PAGE)->values(), $items->count(), self::PER_PAGE, $page, [
             'path' => $request->url(),
             'query' => $request->query(),
+            'fragment' => 'explore',
         ]);
     }
 

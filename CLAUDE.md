@@ -3,7 +3,7 @@
 BizKod 9.1 hackathon project (12 hours, 3 developers). Read `PLAN.md` for scope and timeline and `README.md` for what exists.
 
 - Stack: Laravel 12 (PHP 8.2), Blade + Tailwind 4, vanilla JS modules (no Alpine/inline scripts – the CSP forbids them), Leaflet, MySQL (XAMPP, MariaDB 10.4). Served by Apache at http://localhost/Bizkod/ (→ /public). Tests use in-memory SQLite.
-- The booking and payment rules come from `Documents/Foglalasi es fizetesi folyamat - teljes leiras.pdf`. Every number from it lives in `config/booking.php`.
+- The booking and payment rules come from `docs/Foglalasi es fizetesi folyamat - teljes leiras.pdf`. Every number from it lives in `config/booking.php`.
 - Auth is Laravel Fortify (headless). Views are in `resources/views/auth`.
 - **Security matters to the jury.** Every new write action needs: a FormRequest or `$request->validate`, a policy check, and a test in `tests/Feature/SecurityTest.php` showing a stranger is refused. Never take `role`, `guide_id`, `tourist_id` or prices from request input.
 - No inline `<script>`, `style=""` or CDN links. Use classes in `resources/css/app.css` and modules in `resources/js`.
@@ -12,6 +12,11 @@ BizKod 9.1 hackathon project (12 hours, 3 developers). Read `PLAN.md` for scope 
 - A tour starts without a code: everybody presses "I've arrived" and the guide presses "Start the tour" (`TripService::startByGuide`). The rotating code/QR is only for check-out.
 - The app runs in a sub-folder, so never write absolute URLs like `/build/...` or `/tours/...`; use `route()`, `asset()` and relative JS imports.
 - Money model: every tour price is per adult, children pay 50%, babies are free (`App\Support\Pricing`, `App\Support\Party`). Nothing is charged at booking: the payment is `authorized`, and `Settlement` captures or releases it when the booking ends. The tourist pays no fee. The guide pays 10% of the price of the people who came (counted at the start). Never calculate a price in a controller or view.
+- Guide verification follows `docs/guide-onboarding-spec.md`. Its status only changes in `VerificationService` (which writes the audit log); numbers live in `config/verification.php`. A tour is visible only when `Tour::isLive()` (published AND guide verified) – use the `published()` scope for lists.
+- Uploads (ID photos, contracts, profile photos) go through `DocumentVault`: private disk, encrypted, random names, served only by a controller with a policy check. Never store uploads under `public/`.
+- E-mails and SMS go through `App\Services\Outbox` (kept in-app under "Messages").
+- Design: dark theme from the `design` branch. Use the colour names `night`, `panel`, `raised`, `line`, `paper`, `mist`, `sun` and the classes in `resources/css/app.css` (`card`, `btn`, `chip`, `link`, `notice`…). Do not use `stone-*` / `teal-*` / `bg-white`.
+- Do not reuse a model's cached relation to decide permissions after it may have changed in another request; read it fresh (`->verification()->first()`).
 - Demo data only: invented people, `@example.com` e-mails. Do not add real personal data.
 - Write comments and UI text in plain English; teammates are non-native readers.
 - Pages use the full window width (no `max-w-*` wrapper on `<main>`); use grids with more columns on wide screens.

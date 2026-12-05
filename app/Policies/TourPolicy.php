@@ -7,15 +7,16 @@ use App\Models\User;
 
 class TourPolicy
 {
-    /** Drafts are only visible to their guide. */
+    /** Drafts and tours of guides who are not verified are only visible to their guide and to admins. */
     public function view(?User $user, Tour $tour): bool
     {
-        return $tour->isPublished() || $user?->id === $tour->guide_id;
+        return $tour->isLive() || $user?->id === $tour->guide_id || (bool) $user?->isAdmin();
     }
 
     public function create(User $user): bool
     {
-        return $user->isGuide() && $user->guideProfile()->exists();
+        // From the booked verification call onward a guide may prepare tours (they stay hidden until verified).
+        return $user->isGuide() && $user->guideProfile()->exists() && (bool) $user->verification?->status->canPrepare();
     }
 
     public function update(User $user, Tour $tour): bool
@@ -25,6 +26,6 @@ class TourPolicy
 
     public function book(User $user, Tour $tour): bool
     {
-        return $user->isTourist() && $tour->isPublished();
+        return $user->isTourist() && $tour->isLive();
     }
 }

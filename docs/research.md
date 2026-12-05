@@ -24,7 +24,7 @@ Not confirmed. These come from third parties and should only be used with a cave
 - GetYourGuide's rate for some operators reportedly rose from 20% to **30%** in July 2025 ([Arival](https://arival.travel/article/getyourguide-commission-increasing-for-some-operators)).
 - Viator's basic supplier rate is said to be about **27%**.
 
-**Takeaway:** 10% from the guide is half of Airbnb's typical 20%, and like GuruWalk PRO the guide pays only for people who attend. Tourists see the guide's price with nothing added. Section 7 asks whether 10% covers our costs.
+**Takeaway:** 10% from the guide is half of Airbnb's typical 20%, and like GuruWalk PRO the guide pays only for people who attend. Tourists see the guide's price with nothing added. Section 8 asks whether 10% covers our costs.
 
 ---
 
@@ -93,7 +93,57 @@ Both figures are self-reported recruiting claims, not audited data.
 
 ---
 
-## 7. Lessons for LocaLoop
+## 7. Competitor weaknesses
+
+**Less verified than sections 1–6.** This comes from four quick web searches and went through no three-reviewer check. Apart from the trade press and the BBB counts, most points are individual complaints from review sites. Use them as signs of a pattern, not as proven facts, and don't put them on a slide as numbers.
+
+### 7.1 Refunds depend on the operator, and support is slow (Viator, GetYourGuide)
+- Viator has **678 BBB complaints in 3 years** ([BBB](https://prod.bbb.org/us/ma/needham/profile/tour-operators/viator-inc-0021-541464/complaints?page=1)). A common pattern in the complaints: Viator asks the operator for a refund, the operator says no, and the customer gets nothing.
+- Tours cancelled at the last minute, with the refund coming only after a newspaper consumer column stepped in ([Elliott](https://www.elliott.org/the-troubleshooter/viator-canceled-tour-missing-refund/)).
+- GetYourGuide: a tour was shortened by three hours and the customer was refused a refund "based on policy". The site's rating there is 2.5★ from 874 reviews ([SmartCustomer](https://www.smartcustomer.com/reviews/getyourguide.com?page=3)).
+- **Our answer:** nothing is charged until the booking ends, and `Settlement` decides what is captured or released, so the platform never has to ask the operator for the money back. Complaints become a dispute with an admin decision, and the check-in by both sides is the evidence.
+
+### 7.2 High and rising commission for guides
+- GetYourGuide raised some suppliers from 20% to **30%** in July 2025. Operators complained, and some managed to get the increase reversed ([Arival](https://arival.travel/article/getyourguide-commission-increasing-for-some-operators)).
+- Viator is said to use a "net rate" model: the operator gives a wholesale price, and Viator sets the retail price and keeps the difference ([Finding the Universe](https://www.findingtheuniverse.com/best-tour-booking-sites/); an affiliate site, so treat it with caution).
+- **Our answer:** 10% from the guide, and only for the people who really came. That is a third of GetYourGuide's reported 30%, and the tourist pays no fee on top.
+
+### 7.3 Doubts about reviews
+- An operator says real 5★ reviews disappeared while 1★ reviews from no-shows stayed, and support did not reply ([ComplaintsBoard](https://www.complaintsboard.com/getyourguide-review-manipulation-missing-5-stars-no-show-ratings-and-complete-silence-from-support-c2009122)).
+- Travellers suspect that many glowing reviews are fake ([ProductReview](https://www.productreview.com.au/listings/getyourguide)). Both are single, unverified posts.
+- **Our answer:** a review is possible only after both sides checked in, so a tourist who did not come can't leave one. That makes "100% verified reviews" true.
+
+### 7.4 Hidden costs in "free" tours (GuruWalk)
+- Guides pay a few euros per person, so some push tourists for tips. Travellers report guides asking for a "minimum" of 10 USD each ([GuruWalk guide page](https://guruwalk.com/gurus/o1ixl5cpwhep2s2xsunj), [Rick Steves forum](https://community.ricksteves.com/travel-forum/portugal/guruwalk-pay-as-you-wish-walking-tours-good-bad)).
+- Tip income can be low, so guides leave the platform ([Pilot Plans](https://www.pilotplans.com/blog/guruwalk-review)).
+- Licensed guide associations protest that unlicensed "free" guides are unfair competition. GuruWalk itself admits the controversy ([GuruWalk support](https://support.guruwalk.com/portal/en/kb/articles/free-walking-tour-concept-legal-and-tips)).
+- **Our answer:** the price is shown before booking with no tip pressure, and the agency badge shows the guide has been checked.
+
+### 7.5 Platforms fight over guides (Airbnb)
+- In 2025 ToursByLocals and Withlocals accused Airbnb of using accounts on their platforms to message guides and pull them over to Airbnb Experiences. ToursByLocals found 14 such accounts ([Skift](https://skift.com/2025/06/10/airbnb-accused-of-poaching-tour-guides-from-rival-platforms-to-grow-experiences/)).
+- It shows that the scarce side of this market is **good guides, not tourists**.
+- **Our answer:** put the launch effort into winning guides in Vojvodina, through the agencies and the low fee.
+
+### 7.6 Strict cancellation rules
+- See section 2: Withlocals gives no refund within 7 days of the tour, and ToursByLocals gives a full refund only 15+ days before unless the tourist pays 15% extra.
+- **Our answer:** free cancellation until 48 h before, half of the price 24–48 h before.
+
+### Where competitors look fine
+- ToursByLocals has only **3 BBB complaints in 3 years** ([BBB](https://prod.bbb.org/ca/bc/vancouver/profile/sightseeing-tours/toursbylocals-0037-1268086/complaints)).
+- Withlocals reviews are mostly positive ([Trustpilot](https://ie.trustpilot.com/review/www.withlocals.com)).
+- So the local-guide marketplace model works. Most of the complaints are about the big resellers.
+
+**For the pitch:** the complaints map onto our three ideas.
+
+| Complaint | Our idea that answers it |
+|---|---|
+| Refunds | Protected payment |
+| Commission | Low guide fee |
+| Reviews | Verified check-in |
+
+---
+
+## 8. Lessons for LocaLoop
 
 1. **Claim "100% verified reviews".** A review is only possible after a booking where both sides checked in. That beats GuruWalk's 98%, and it is easy to prove.
 2. **Publish one short cancellation rule with a grace period,** for example: "Free cancellation within 24 h of booking." Our rule (free cancellation until 48 h before, half of the price charged 24–48 h before) is already fairer than Withlocals' or ToursByLocals', but it has no grace period. Adding one would mean changing `config/booking.php` and the cancellation service, so agree on it as a team first.
@@ -105,7 +155,7 @@ Both figures are self-reported recruiting claims, not audited data.
 
 ---
 
-## 8. Not found, and claims that were wrong
+## 9. Not found, and claims that were wrong
 
 **No verified data was found for:**
 - Civitatis and Context Travel

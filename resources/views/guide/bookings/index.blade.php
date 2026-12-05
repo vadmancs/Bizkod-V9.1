@@ -6,12 +6,12 @@
             <a href="{{ route('guide.bookings.show', $booking) }}" class="card flex flex-col gap-2 p-5 transition hover:shadow-md">
                 <x-booking.status :status="$booking->status" class="self-start" />
                 <h2 class="text-lg font-bold leading-snug">{{ $booking->tour->title }}</h2>
-                <p class="text-sm text-stone-600">{{ $booking->starts_at->format('D j M Y, H:i') }} · {{ $booking->party()->label() }}</p>
-                <p class="text-sm text-stone-500">Booked by {{ $booking->tourist->name }}</p>
-                <p class="mt-auto pt-2 text-sm">You receive <span class="font-bold">{{ Money::format($booking->payment?->isSettled() ? $booking->payment->transferred_cents : $booking->expectedPayoutCents()) }}</span> <span class="text-teal-800 underline">Open →</span></p>
+                <p class="text-sm text-mist">{{ $booking->starts_at->format('D j M Y, H:i') }} · {{ $booking->party()->label() }}</p>
+                <p class="text-sm text-mist">Booked by {{ $booking->tourist->name }}</p>
+                <p class="mt-auto pt-2 text-sm">You receive <span class="font-bold">{{ Money::format($booking->payment?->isSettled() ? $booking->payment->transferred_cents : $booking->expectedPayoutCents()) }}</span> <span class="link">Open →</span></p>
             </a>
         @empty
-            <div class="card p-6 text-stone-600 md:col-span-2">No bookings yet. <a class="font-semibold text-teal-800 underline" href="{{ route('guide.tours.create') }}">Create a tour</a> to get started.</div>
+            <div class="card p-6 text-mist md:col-span-2">No bookings yet. <a class="font-semibold text-sun underline" href="{{ route('guide.tours.create') }}">Create a tour</a> to get started.</div>
         @endforelse
     </div>
 </x-layout>

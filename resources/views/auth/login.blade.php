@@ -15,12 +15,12 @@
             <label class="flex items-center gap-2 text-sm"><input class="check" type="checkbox" name="remember" value="1"> Keep me signed in</label>
             <button class="btn btn-primary w-full">Log in</button>
         </form>
-        <p class="mt-4 text-sm text-stone-600">New here? <a class="font-semibold text-teal-800 underline" href="{{ route('register') }}">Create an account</a></p>
+        <p class="mt-4 text-sm text-mist">New here? <a class="font-semibold text-sun underline" href="{{ route('register') }}">Create an account</a></p>
     </div>
 
     @env('local')
-        <div class="card mx-auto mt-4 w-full max-w-xl p-4 text-sm text-stone-600">
-            <p class="font-semibold text-stone-800">Demo accounts (local only) · password: <code>password</code></p>
+        <div class="card mx-auto mt-4 w-full max-w-xl p-4 text-sm text-mist">
+            <p class="font-semibold text-paper">Demo accounts (local only) · password: <code>password</code></p>
             <ul class="mt-1 list-inside list-disc">
                 <li><code>tourist@example.com</code> – new tourist</li>
                 <li><code>guide@example.com</code> – guide with requests waiting</li>

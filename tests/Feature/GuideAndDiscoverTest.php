@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Booking;
 use App\Models\Dispute;
+use App\Models\GuideVerification;
 use App\Models\PointOfInterest;
 use App\Models\Tour;
 use App\Models\User;
@@ -74,8 +75,18 @@ class GuideAndDiscoverTest extends TestCase
 
         $guide = User::where('email', 'guide@example.com')->sole();
         $this->get("/guides/{$guide->id}")->assertOk()->assertSee('Approved by Panonija Tours');
-        foreach (['/guide/bookings', '/guide/tours', '/guide/tours/create', "/guide/tours/{$tourId}/edit", '/guide/profile', '/my-data'] as $url) {
+        $this->actingAs($guide)->get('/home')->assertRedirect('/guide/calendar');
+        $tomorrow = today()->addDay()->toDateString();
+        foreach (['/guide/calendar', "/guide/calendar?day={$tomorrow}", '/guide/calendar?month='.now()->addMonth()->format('Y-m'), '/guide/bookings', '/guide/tours', '/guide/tours/create',
+            "/guide/tours/{$tourId}/edit", '/guide/profile', '/guide/payout', '/guide/verification', '/messages', '/my-data', '/terms'] as $url) {
             $this->actingAs($guide)->get($url)->assertOk();
+        }
+        // Tomorrow she has a private breakfast and a group walk: the agenda shows both and the way between them.
+        $this->actingAs($guide)->get("/guide/calendar?day={$tomorrow}")->assertSee('Novi Sad Market Breakfast')->assertSee('Old Town Bites')->assertSee('Where to go next');
+
+        // Guides in every stage of verification open their verification page.
+        foreach (User::whereIn('email', ['petar@example.com', 'sara@example.com', 'nikola@example.com', 'ivana@example.com', 'marko@example.com', 'tamara@example.com', 'emese@example.com', 'ines@example.com'])->get() as $applicant) {
+            $this->actingAs($applicant)->get('/guide/verification')->assertOk();
         }
 
         // Every booking in every state renders for its tourist and its guide.
@@ -86,7 +97,20 @@ class GuideAndDiscoverTest extends TestCase
         $this->assertCount(6, Booking::distinct()->pluck('status'));
 
         $admin = User::where('email', 'admin@example.com')->sole();
-        $this->actingAs($admin)->get('/home')->assertRedirect('/admin/disputes');
+        $this->actingAs($admin)->get('/home')->assertRedirect('/review/applications');
+        foreach (['/review/applications', '/review/applications?status=call_booked', '/review/calls', '/review/monitoring', '/review/audit'] as $url) {
+            $this->actingAs($admin)->get($url)->assertOk();
+        }
+        foreach (GuideVerification::whereIn('status', ['call_booked', 'needs_resubmission', 'rejected', 'suspended', 'verified', 'licence_expired'])->get()->unique('status') as $application) {
+            $this->actingAs($admin)->get("/review/applications/{$application->id}")->assertOk();
+        }
+        $this->actingAs($admin)->get('/review/monitoring')->assertSee('Emese Tóth')->assertSee('Luka Marković');
+
+        $agency = User::where('email', 'agency@example.com')->sole();
+        $this->actingAs($agency)->get('/home')->assertRedirect('/agency');
+        $this->actingAs($agency)->get('/agency')->assertOk()->assertSee('Stefan Ilić');
+        $this->actingAs($agency)->get('/review/applications')->assertOk()->assertSee('Petar Vasić')->assertDontSee('Bence Farkas');   // Subotica is not their city
+
         $this->actingAs($admin)->get('/admin/disputes')->assertOk()->assertSee('Needs a person now');
         foreach (Dispute::all() as $dispute) {
             $this->actingAs($admin)->get("/admin/disputes/{$dispute->id}")->assertOk();

@@ -55,7 +55,7 @@ class BookingService
      */
     public function book(User $tourist, Tour $tour, Party $party, ?TourSlot $slot = null, ?CarbonInterface $startsAt = null, ?string $note = null): Booking
     {
-        if (! $tour->isPublished()) {
+        if (! $tour->isLive()) {
             throw new BookingException('This tour is not available.');
         }
         if ($tour->guide_id === $tourist->id) {
@@ -88,6 +88,9 @@ class BookingService
 
             if ($this->overlaps(Booking::where('tourist_id', $tourist->id), $startsAt, $endsAt)) {
                 throw new BookingException('You already have a tour booked at that time.');
+            }
+            if (! $tour->isGroup()) {
+                $this->expectGuideWorks($tour->guide, $startsAt, $endsAt);
             }
             if (! $tour->isGroup() && $this->overlaps(Booking::whereRelation('tour', 'guide_id', $tour->guide_id), $startsAt, $endsAt)) {
                 throw new BookingException('The guide is already booked at that time. Please pick another time.');
@@ -134,6 +137,19 @@ class BookingService
         $this->recommendations->record($tourist, $tour, InteractionAction::Book);
 
         return $booking;
+    }
+
+    /** A private tour has to fit into the guide's working hours and must not be on a day off. */
+    private function expectGuideWorks(User $guide, CarbonInterface $startsAt, CarbonInterface $endsAt): void
+    {
+        $hours = $guide->availabilities()->where('weekday', $startsAt->dayOfWeekIso)->first();
+
+        if ($hours === null || $guide->daysOff()->whereDate('day', $startsAt)->exists()) {
+            throw new BookingException('The guide does not work on that day. Please pick another day.');
+        }
+        if ($startsAt->format('H:i') < $hours->starts || ! $endsAt->isSameDay($startsAt) || $endsAt->format('H:i') > $hours->ends) {
+            throw new BookingException("On that day the guide works from {$hours->starts} to {$hours->ends}. This tour does not fit into that time.");
+        }
     }
 
     /** The guide's limits for one party: so many adults, so many children. */

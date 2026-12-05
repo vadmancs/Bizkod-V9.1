@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TourType;
+use App\Enums\VerificationStatus;
 use App\Models\Concerns\HasTags;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,7 +18,7 @@ class Tour extends Model
 
     protected $fillable = [
         'city_id', 'title', 'description', 'type', 'duration_minutes',
-        'price_cents', 'max_group_size', 'max_adults', 'max_children', 'languages', 'status',
+        'price_cents', 'max_group_size', 'max_adults', 'max_children', 'included', 'not_included', 'languages', 'status',
     ];
 
     protected function casts(): array
@@ -43,13 +44,18 @@ class Tour extends Model
     public function stops(): BelongsToMany
     {
         return $this->belongsToMany(PointOfInterest::class, 'tour_stops')
-            ->withPivot('position')
+            ->withPivot(['position', 'minutes'])
             ->orderByPivot('position');
     }
 
     public function slots(): HasMany
     {
         return $this->hasMany(TourSlot::class)->orderBy('starts_at');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 
     public function bookings(): HasMany
@@ -71,9 +77,16 @@ class Tour extends Model
             : ['name' => $this->city->name.' city centre', 'lat' => $this->city->lat, 'lng' => $this->city->lng];
     }
 
+    /** The guide switched the tour to "published" (it may still be hidden while the guide is not verified). */
     public function isPublished(): bool
     {
         return $this->status === 'published';
+    }
+
+    /** Visible to tourists and bookable. */
+    public function isLive(): bool
+    {
+        return $this->isPublished() && $this->guide->isVerifiedGuide();
     }
 
     public function isGroup(): bool
@@ -94,9 +107,14 @@ class Tour extends Model
         return trim(($hours ? "{$hours} h " : '').($minutes ? "{$minutes} min" : ''));
     }
 
+    /**
+     * Tours that tourists can see and book: published by the guide AND the
+     * guide is verified (not waiting, suspended or with an expired licence).
+     */
     public function scopePublished(Builder $query): void
     {
-        $query->where('status', 'published');
+        $query->where('status', 'published')
+            ->whereHas('guide.verification', fn (Builder $q) => $q->where('status', VerificationStatus::Verified));
     }
 
     /**

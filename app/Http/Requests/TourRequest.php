@@ -37,6 +37,11 @@ class TourRequest extends FormRequest
             'tags.*' => ['integer', 'exists:tags,id'],
             'stops' => ['nullable', 'array', 'max:12'],
             'stops.*' => ['integer', 'distinct', 'exists:points_of_interest,id'],
+            // Planned minutes at each stop, keyed by place id (optional – used for the guide's agenda).
+            'stop_minutes' => ['nullable', 'array', 'max:12'],
+            'stop_minutes.*' => ['nullable', 'integer', 'between:5,600'],
+            'included' => ['nullable', 'string', 'max:500'],
+            'not_included' => ['nullable', 'string', 'max:500'],
             'status' => ['required', Rule::in(['draft', 'published'])],
         ];
     }
@@ -48,7 +53,7 @@ class TourRequest extends FormRequest
      */
     public function tourAttributes(): array
     {
-        $data = $this->safe()->only(['title', 'description', 'city_id', 'type', 'duration_minutes', 'max_adults', 'max_children', 'languages', 'status']);
+        $data = $this->safe()->only(['title', 'description', 'city_id', 'type', 'duration_minutes', 'max_adults', 'max_children', 'languages', 'status', 'included', 'not_included']);
         $data['max_group_size'] = $data['max_adults'] + $data['max_children'];   // all paying places
         $data['price_cents'] = (int) round($this->validated('price') * 100);
 

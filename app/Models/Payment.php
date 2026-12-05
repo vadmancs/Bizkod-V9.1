@@ -21,7 +21,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['settled_at' => 'datetime'];
+        return ['settled_at' => 'datetime', 'paid_out_at' => 'datetime', 'payout_held' => 'boolean'];
     }
 
     public function booking(): BelongsTo

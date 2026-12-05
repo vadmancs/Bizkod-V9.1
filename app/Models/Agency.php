@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Agency extends Model
 {
-    protected $fillable = ['name', 'description'];
+    protected $fillable = ['name', 'description', 'city_id'];
 
     protected function casts(): array
     {
@@ -18,6 +18,17 @@ class Agency extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The agency reviews guide applications of this city. */
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
+    public function applications(): HasMany
+    {
+        return $this->hasMany(BadgeApplication::class);
     }
 
     public function badges(): HasMany

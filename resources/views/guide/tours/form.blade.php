@@ -5,6 +5,9 @@
         $selectedLanguages = old('languages', $tour->languages ?? []);
     @endphp
     <h1 class="mb-4 text-2xl font-extrabold tracking-tight">{{ $tour->exists ? 'Edit tour' : 'Create a tour' }}</h1>
+    @unless (auth()->user()->isVerifiedGuide())
+        <p class="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-200">You are not verified yet. You can prepare this tour, but travellers will only see it after your verification.</p>
+    @endunless
 
     <form method="POST" action="{{ $tour->exists ? route('guide.tours.update', $tour) : route('guide.tours.store') }}" class="card space-y-4 p-5">
         @csrf
@@ -43,7 +46,7 @@
                 <input class="input" id="duration_minutes" type="number" name="duration_minutes" min="30" max="720" step="15" value="{{ old('duration_minutes', $tour->duration_minutes ?? 120) }}" required>
             </div>
             <div>
-                <label class="label" for="price">Price per adult in € <span class="font-normal text-stone-500">(children pay {{ 100 - config('booking.child_discount') * 100 }}%, babies are free)</span></label>
+                <label class="label" for="price">Price per adult in € <span class="font-normal text-mist">(children pay {{ 100 - config('booking.child_discount') * 100 }}%, babies are free)</span></label>
                 <input class="input" id="price" type="number" name="price" min="1" max="5000" step="0.5" value="{{ old('price', $tour->exists ? $tour->price_cents / 100 : '') }}" required>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -52,7 +55,7 @@
                     <input class="input" id="max_adults" type="number" name="max_adults" min="1" max="30" value="{{ old('max_adults', $tour->max_adults ?? 6) }}" required>
                 </div>
                 <div>
-                    <label class="label" for="max_children">Max children <span class="font-normal text-stone-500">(0 = adults only)</span></label>
+                    <label class="label" for="max_children">Max children <span class="font-normal text-mist">(0 = adults only)</span></label>
                     <input class="input" id="max_children" type="number" name="max_children" min="0" max="30" value="{{ old('max_children', $tour->max_children ?? 4) }}" required>
                 </div>
             </div>
@@ -75,21 +78,33 @@
         </fieldset>
 
         <fieldset>
-            <legend class="label">Activities (1–5) <span class="font-normal text-stone-500">– these decide who gets your tour recommended</span></legend>
+            <legend class="label">Activities (1–5) <span class="font-normal text-mist">– these decide who gets your tour recommended</span></legend>
             <div class="flex flex-wrap gap-1.5">
                 @foreach ($tags as $tag)
-                    <label class="cursor-pointer rounded-full border border-stone-300 px-2.5 py-1 text-xs font-semibold has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white">
+                    <label class="cursor-pointer rounded-full border border-line px-2.5 py-1 text-xs font-semibold has-checked:border-sun has-checked:bg-sun has-checked:text-night">
                         <input class="sr-only" type="checkbox" name="tags[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags))> {{ $tag->emoji }} {{ $tag->name }}
                     </label>
                 @endforeach
             </div>
         </fieldset>
 
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <label class="label" for="included">What is included <span class="font-normal text-mist">(optional)</span></label>
+                <textarea class="input" id="included" name="included" rows="2" maxlength="500" placeholder="Tastings, entrance tickets, bike rental…">{{ old('included', $tour->included) }}</textarea>
+            </div>
+            <div>
+                <label class="label" for="not_included">What is not included <span class="font-normal text-mist">(optional)</span></label>
+                <textarea class="input" id="not_included" name="not_included" rows="2" maxlength="500" placeholder="Lunch, transport to the meeting point…">{{ old('not_included', $tour->not_included) }}</textarea>
+            </div>
+        </div>
+
         {{-- stops.js turns this into a map: click a pin to add or remove a stop. Without JavaScript the list below still works. --}}
         <fieldset id="stop-picker" data-max="12"
             data-places="{{ json_encode($places->map(fn ($place) => ['id' => $place->id, 'name' => $place->name, 'city' => $place->city->name, 'city_id' => $place->city_id, 'lat' => (float) $place->lat, 'lng' => (float) $place->lng])) }}"
-            data-selected="{{ json_encode(array_map('intval', $selectedStops)) }}">
-            <legend class="label">Stops on the tour <span class="font-normal text-stone-500">– the first stop is the meeting point</span></legend>
+            data-selected="{{ json_encode(array_map('intval', $selectedStops)) }}"
+            data-minutes="{{ json_encode((object) old('stop_minutes', $tour->exists ? $tour->stops->mapWithKeys(fn ($stop) => [$stop->id => $stop->pivot->minutes])->filter()->all() : [])) }}">
+            <legend class="label">Stops on the tour <span class="font-normal text-mist">– the first stop is the meeting point</span></legend>
 
             <div data-stop-fallback>
                 <select class="input h-40" id="stops" name="stops[]" multiple aria-label="Stops on the tour (hold Ctrl or ⌘ to pick several)">
@@ -102,14 +117,15 @@
             <div data-stop-ui hidden class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div>
                     <div data-stop-map class="stop-map card h-96 overflow-hidden" role="application" aria-label="Map of places. Click a pin to add it to the tour."></div>
-                    <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-stone-500">
+                    <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-mist">
                         <span>Click a pin to add it, click again to remove it. The map follows the city you choose above.</span>
-                        <button type="button" class="font-semibold text-teal-800 underline" data-stop-all>Show the whole world</button>
+                        <button type="button" class="link" data-stop-all>Show the whole world</button>
                     </p>
                 </div>
                 <div>
                     <p class="text-sm font-semibold" data-stop-hint aria-live="polite"></p>
-                    <p class="mt-2 text-sm text-stone-500" data-stop-empty>No stops yet. Without stops, the meeting point is the city centre.</p>
+                    <p class="mt-1 text-xs text-mist">“min” = how long you plan to stay at a stop (optional). Your calendar uses it to build a timed route for each day.</p>
+                    <p class="mt-2 text-sm text-mist" data-stop-empty>No stops yet. Without stops, the meeting point is the city centre.</p>
                     <ol class="mt-2 space-y-2" data-stop-list></ol>
                 </div>
             </div>
@@ -124,19 +140,19 @@
             @forelse ($tour->slots as $slot)
                 <div class="flex items-center gap-3 text-sm">
                     <span class="font-semibold">{{ $slot->starts_at->format('D j M Y, H:i') }}</span>
-                    <span class="text-stone-500">{{ $slot->booked }} / {{ $slot->capacity }} booked</span>
+                    <span class="text-mist">{{ $slot->booked }} / {{ $slot->capacity }} booked</span>
                     @if ($slot->booked === 0)
                         <form method="POST" action="{{ route('guide.slots.destroy', [$tour, $slot]) }}" class="ml-auto">
                             @csrf @method('DELETE')
-                            <button class="text-sm font-semibold text-rose-700 underline">Remove</button>
+                            <button class="text-sm font-semibold text-rose-300 underline">Remove</button>
                         </form>
                     @endif
                 </div>
             @empty
-                <p class="text-sm text-stone-500">No dates yet – travellers cannot book until you add one.</p>
+                <p class="text-sm text-mist">No dates yet – travellers cannot book until you add one.</p>
             @endforelse
 
-            <form method="POST" action="{{ route('guide.slots.store', $tour) }}" class="flex flex-wrap items-end gap-3 border-t border-stone-200 pt-3">
+            <form method="POST" action="{{ route('guide.slots.store', $tour) }}" class="flex flex-wrap items-end gap-3 border-t border-line pt-3">
                 @csrf
                 <div>
                     <label class="label" for="starts_at">Start</label>

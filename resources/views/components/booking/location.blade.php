@@ -2,7 +2,7 @@
 <input type="hidden" name="lat">
 <input type="hidden" name="lng">
 @if (config('booking.demo_mode'))
-    <label class="block text-xs text-stone-500">
+    <label class="block text-xs text-mist">
         Demo position
         <select name="demo_location" class="input mt-1">
             <option value="meeting">At the meeting point (30 m away)</option>

@@ -100,7 +100,9 @@ class Settlement
         if ($releaseCents > 0) {
             $this->gateway->release($payment, $releaseCents);
         }
-        if ($guideCents > 0) {
+        // Without payout details (tax number, bank account) the guide's share is kept until they exist.
+        $held = $guideCents > 0 && ! $booking->tour->guide->canBePaid();
+        if ($guideCents > 0 && ! $held) {
             $this->gateway->transfer($payment, $guideCents);
         }
 
@@ -108,6 +110,8 @@ class Settlement
             'captured_cents' => $captureCents,
             'released_cents' => $releaseCents,
             'transferred_cents' => $guideCents,
+            'payout_held' => $held,
+            'paid_out_at' => $guideCents > 0 && ! $held ? now() : null,
             'status' => 'settled',
             'settled_at' => now(),
         ]);

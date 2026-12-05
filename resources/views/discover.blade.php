@@ -4,28 +4,76 @@
         $tabs = ['tours' => ['Tours', $tours->total()], 'guides' => ['Guides', $guides->total()], 'places' => ['Places', $places->total()]];
     @endphp
 
-    <div class="mb-5">
-        <h1 class="text-3xl font-extrabold tracking-tight">See the city through a local's eyes</h1>
-        @if ($personalised && $hasTaste)
-            <p class="mt-1 text-stone-600">Sorted for you – based on what you liked so far.</p>
-        @elseif ($personalised)
-            <p class="mt-1 text-stone-600">Personal recommendations are on, but we do not know your taste yet.
-                <a class="font-semibold text-teal-800 underline" href="{{ route('swipe.index') }}">Swipe a few cards</a> and this list will be sorted for you.</p>
-        @elseif (auth()->check())
-            {{-- One click: switches personalisation on and opens the Swipe screen. --}}
-            <form method="POST" action="{{ route('privacy.consent') }}" class="mt-1 flex flex-wrap items-center gap-x-2 text-stone-600">
-                @csrf @method('PUT')
-                <input type="hidden" name="personalization_consent" value="1">
-                <input type="hidden" name="then" value="swipe">
-                <span>Tours led by people who live there.</span>
-                <button class="font-semibold text-teal-800 underline">Turn on personal recommendations</button>
-            </form>
-        @else
-            <p class="mt-1 text-stone-600">Tours led by people who live there. <a class="font-semibold text-teal-800 underline" href="{{ route('register') }}">Turn on personal recommendations</a></p>
-        @endif
+    @if ($destinations)
+        @php
+            $first = $destinations[0];
+            $longest = max(array_map('mb_strlen', explode(' ', $first['name'])));
+        @endphp
+        <x-slot:hero>
+            <section id="hero" class="hero" aria-roledescription="carousel" aria-label="Destinations" data-destinations="{{ json_encode($destinations) }}">
+                <div class="hero-bg" aria-hidden="true">
+                    @foreach ($destinations as $i => $place)
+                        <img src="{{ $place['photo'] }}" alt="" @class(['hero-photo', 'is-active' => $i === 0]) loading="{{ $i === 0 ? 'eager' : 'lazy' }}" data-index="{{ $i }}">
+                    @endforeach
+                </div>
+                <div class="hero-shade" aria-hidden="true"></div>
+
+                <div class="hero-inner">
+                    <div class="hero-copy" aria-live="polite">
+                        <span class="hero-rule" aria-hidden="true"></span>
+                        <p class="hero-sub" data-hero-sub>{{ $first['country'] }}</p>
+                        <h1 @class(['hero-title', 'is-long' => $longest > 7 && $longest <= 10, 'is-xlong' => $longest > 10]) data-hero-title>{{ $first['name'] }}</h1>
+                        <p class="hero-meta" data-hero-meta>{{ trans_choice(':count tour|:count tours', $first['tours']) }} with people who live there</p>
+                        <a class="btn btn-primary mt-6" href="{{ $first['url'] }}" data-hero-link><span>See tours in <span data-hero-link-name>{{ $first['name'] }}</span></span></a>
+                    </div>
+
+                    <div class="hero-rail">
+                        <ul class="hero-cards" data-hero-cards>
+                            @foreach ($destinations as $i => $place)
+                                <li class="hero-card-item" data-index="{{ $i }}" @if($i === 0) hidden @endif>
+                                    <a class="hero-card" href="{{ $place['url'] }}" data-index="{{ $i }}" aria-label="Show {{ $place['name'] }}">
+                                        <img src="{{ $place['photo'] }}" alt="" loading="lazy">
+                                        <span class="hero-card-label">{{ $place['name'] }}<small>{{ $place['country'] }}</small></span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <div class="hero-controls">
+                            <button type="button" class="glass-btn" data-hero-prev aria-label="Previous destination"><x-icon name="arrow-left" /></button>
+                            <button type="button" class="glass-btn" data-hero-next aria-label="Next destination"><x-icon name="arrow-right" /></button>
+                            <div class="hero-progress" aria-hidden="true"><span data-hero-bar></span></div>
+                            <p class="hero-count"><span class="sr-only">Destination </span><span data-hero-count>01</span><span class="hero-total"> / {{ str_pad(count($destinations), 2, '0', STR_PAD_LEFT) }}</span></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </x-slot:hero>
+    @endif
+
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-8">
+        <div>
+            <h2 class="section-title">Find your tour</h2>
+            @if ($personalised && $hasTaste)
+                <p class="mt-1 text-mist">Sorted for you, based on what you liked so far.</p>
+            @elseif ($personalised)
+                <p class="mt-1 text-mist">Personal recommendations are on, but we do not know your taste yet.
+                    <a class="link" href="{{ route('swipe.index') }}">Swipe a few cards</a> and this list will be sorted for you.</p>
+            @elseif (auth()->check())
+                {{-- One click: switches personalisation on and opens the Swipe screen. --}}
+                <form method="POST" action="{{ route('privacy.consent') }}" class="mt-1 flex flex-wrap items-center gap-x-2 text-mist">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="personalization_consent" value="1">
+                    <input type="hidden" name="then" value="swipe">
+                    <span>Tours led by people who live there.</span>
+                    <button class="link cursor-pointer">Turn on personal recommendations</button>
+                </form>
+            @else
+                <p class="mt-1 text-mist">Tours led by people who live there. <a class="link" href="{{ route('register') }}">Turn on personal recommendations</a></p>
+            @endif
+        </div>
     </div>
 
-    <form method="GET" action="{{ route('discover') }}" class="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <form method="GET" action="{{ route('discover') }}#explore" class="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
         <input type="hidden" name="show" value="{{ $show }}">
 
         {{-- Filters --}}
@@ -37,8 +85,8 @@
 
             <details class="group" @if(!empty($filters['countries']) || !empty($filters['cities'])) open @endif>
                 <summary class="label flex cursor-pointer list-none items-center justify-between">
-                    <span>Where <span class="font-normal text-stone-500">(default: whole world)</span></span>
-                    <span class="text-stone-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
+                    <span>Where <span class="font-normal text-mist">(default: whole world)</span></span>
+                    <span class="text-mist/70 transition group-open:rotate-180" aria-hidden="true">▾</span>
                 </summary>
                 <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
                     @foreach ($countries as $country)
@@ -48,7 +96,7 @@
                             </label>
                             <div class="mt-1 ml-6 space-y-1">
                                 @foreach ($country->cities as $city)
-                                    <label class="flex items-center gap-2 text-sm text-stone-700">
+                                    <label class="flex items-center gap-2 text-sm text-paper/85">
                                         <input class="check" type="checkbox" name="cities[]" value="{{ $city->id }}" @checked($checked('cities', $city->id))> {{ $city->name }}
                                     </label>
                                 @endforeach
@@ -61,11 +109,11 @@
             <details class="group" @if(!empty($filters['tags'])) open @endif>
                 <summary class="label flex cursor-pointer list-none items-center justify-between">
                     <span>Activity</span>
-                    <span class="text-stone-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
+                    <span class="text-mist/70 transition group-open:rotate-180" aria-hidden="true">▾</span>
                 </summary>
                 <div class="flex flex-wrap gap-1.5">
                     @foreach ($tags as $tag)
-                        <label class="cursor-pointer rounded-full border border-stone-300 px-2.5 py-1 text-xs font-semibold has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white">
+                        <label class="cursor-pointer rounded-full border border-line px-2.5 py-1 text-xs font-semibold has-checked:border-sun has-checked:bg-sun has-checked:text-night">
                             <input class="sr-only" type="checkbox" name="tags[]" value="{{ $tag->id }}" @checked($checked('tags', $tag->id))> {{ $tag->emoji }} {{ $tag->name }}
                         </label>
                     @endforeach
@@ -109,7 +157,7 @@
 
             <div class="flex gap-2">
                 <button class="btn btn-primary flex-1">Apply</button>
-                <a class="btn" href="{{ route('discover', ['show' => $show]) }}">Reset</a>
+                <a class="btn" href="{{ route('discover', ['show' => $show]) }}#explore">Reset</a>
             </div>
         </aside>
 
@@ -117,11 +165,11 @@
         <section class="min-w-0 space-y-4">
             <div id="map" class="card h-64 overflow-hidden sm:h-80 2xl:h-96" data-markers="{{ json_encode($markers) }}" role="application" aria-label="Map of results"></div>
 
-            <div class="flex gap-1 rounded-full bg-stone-200/70 p-1 text-sm font-semibold" role="tablist">
+            <div class="flex gap-1 rounded-full bg-raised p-1 text-sm font-semibold" role="tablist">
                 @foreach ($tabs as $key => [$label, $count])
                     <button name="show" value="{{ $key }}" role="tab" aria-selected="{{ $show === $key ? 'true' : 'false' }}"
-                        @class(['flex-1 rounded-full px-3 py-1.5', $show === $key ? 'bg-white text-teal-800 shadow-sm' : 'text-stone-600 hover:text-stone-900'])>
-                        {{ $label }} <span class="text-stone-400">{{ $count }}</span>
+                        @class(['flex-1 rounded-full px-3 py-1.5', $show === $key ? 'bg-panel text-sun shadow-sm' : 'text-mist hover:text-paper'])>
+                        {{ $label }} <span class="text-mist/70">{{ $count }}</span>
                     </button>
                 @endforeach
             </div>
@@ -131,7 +179,7 @@
                     @forelse ($tours as $tour)
                         <x-tour-card :tour="$tour" />
                     @empty
-                        <p class="text-stone-500">No tours match these filters. Try removing one.</p>
+                        <p class="text-mist">No tours match these filters. Try removing one.</p>
                     @endforelse
                 </div>
             @elseif ($show === 'guides')
@@ -141,15 +189,15 @@
                             <div class="cover-{{ $guide->id % 6 }} flex size-14 shrink-0 items-center justify-center rounded-full text-xl font-extrabold text-white">{{ mb_substr($guide->name, 0, 1) }}</div>
                             <div class="min-w-0">
                                 <h3 class="font-bold">{{ $guide->name }}</h3>
-                                <p class="text-sm text-stone-600">{{ $guide->guideProfile->headline }}</p>
-                                <p class="mt-1 text-sm text-stone-500">{{ $guide->guideProfile->city->name }}, {{ $guide->guideProfile->city->country->name }} · ★ {{ number_format($guide->guideProfile->rating_avg, 1) }} ({{ $guide->guideProfile->rating_count }}) · {{ $guide->tours_count }} tours</p>
+                                <p class="text-sm text-mist">{{ $guide->guideProfile->headline }}</p>
+                                <p class="mt-1 text-sm text-mist">{{ $guide->guideProfile->city->name }}, {{ $guide->guideProfile->city->country->name }} · ★ {{ number_format($guide->guideProfile->rating_avg, 1) }} ({{ $guide->guideProfile->rating_count }}) · {{ $guide->tours_count }} tours</p>
                                 @foreach ($guide->badges as $badge)
                                     <span class="chip chip-verified mt-2">✔ Approved by {{ $badge->agency->name }}</span>
                                 @endforeach
                             </div>
                         </a>
                     @empty
-                        <p class="text-stone-500">No guides match these filters.</p>
+                        <p class="text-mist">No guides match these filters.</p>
                     @endforelse
                 </div>
             @else
@@ -160,8 +208,8 @@
                                 <span class="chip chip-reason self-start">✨ {{ $place->rec_reason }}</span>
                             @endif
                             <h3 class="font-bold">{{ $place->tags->first()?->emoji }} {{ $place->name }}</h3>
-                            <p class="text-sm text-stone-500">{{ $place->city->name }}, {{ $place->city->country->name }}</p>
-                            <p class="text-sm text-stone-600">{{ Str::limit($place->description, 110) }}</p>
+                            <p class="text-sm text-mist">{{ $place->city->name }}, {{ $place->city->country->name }}</p>
+                            <p class="text-sm text-mist">{{ Str::limit($place->description, 110) }}</p>
                             <div class="flex flex-wrap gap-1">
                                 @foreach ($place->tags as $tag)
                                     <span class="chip">{{ $tag->name }}</span>
@@ -169,7 +217,7 @@
                             </div>
                         </a>
                     @empty
-                        <p class="text-stone-500">No places match these filters.</p>
+                        <p class="text-mist">No places match these filters.</p>
                     @endforelse
                 </div>
             @endif

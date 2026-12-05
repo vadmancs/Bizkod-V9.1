@@ -66,8 +66,9 @@ class TourController extends Controller
     {
         $tour->tags()->sync($request->validated('tags'));
 
+        $minutes = $request->validated('stop_minutes', []);
         $stops = collect($request->validated('stops', []))->values()
-            ->mapWithKeys(fn ($poiId, int $position) => [$poiId => ['position' => $position]]);
+            ->mapWithKeys(fn ($poiId, int $position) => [$poiId => ['position' => $position, 'minutes' => $minutes[$poiId] ?? null]]);
         $tour->stops()->sync($stops);
     }
 

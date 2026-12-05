@@ -36,7 +36,7 @@ async function api(url, options = {}) {
 }
 
 function showMessage(text) {
-    deck.replaceChildren(el('p', 'pt-40 text-center text-stone-500', text));
+    deck.replaceChildren(el('p', 'pt-40 text-center text-mist', text));
 }
 
 function renderTaste(taste) {
@@ -47,10 +47,14 @@ function renderTaste(taste) {
 function buildCard(card) {
     const node = el('article', 'swipe-card card flex flex-col overflow-hidden');
 
-    const cover = el('div', `cover-${card.theme} relative flex h-40 shrink-0 items-center justify-center text-7xl`);
+    const cover = el('div', 'photo-cover relative h-44 shrink-0');
+    const photo = el('img');
+    photo.src = card.photo;
+    photo.alt = '';
+    photo.draggable = false;
     cover.append(
-        el('span', null, card.emoji),
-        el('span', 'chip absolute top-3 left-3 bg-white/90', card.kind),
+        photo,
+        el('span', 'chip absolute top-3 left-3 bg-night/80 text-paper', card.kind),
         el('span', 'swipe-stamp swipe-stamp-like absolute top-3 right-3 rounded-lg border-4 border-white px-2 text-2xl font-black text-white', 'YES'),
         el('span', 'swipe-stamp swipe-stamp-dislike absolute top-3 right-3 rounded-lg border-4 border-white px-2 text-2xl font-black text-white', 'NOPE'),
     );
@@ -58,8 +62,8 @@ function buildCard(card) {
     const body = el('div', 'flex flex-1 flex-col gap-2 p-4');
     if (card.reason) body.append(el('span', 'chip chip-reason self-start', `✨ ${card.reason}`));
     body.append(el('h2', 'text-xl font-extrabold leading-tight', card.title));
-    body.append(el('p', 'text-sm text-stone-500', card.guide ? `${card.location} · with ${card.guide}` : card.location));
-    body.append(el('p', 'line-clamp-3 text-sm text-stone-700', card.description));
+    body.append(el('p', 'text-sm text-mist', card.guide ? `${card.location} · with ${card.guide}` : card.location));
+    body.append(el('p', 'line-clamp-3 text-sm text-paper/85', card.description));
 
     const tags = el('div', 'flex flex-wrap gap-1');
     card.tags.forEach((tag) => tags.append(el('span', 'chip', tag)));
@@ -68,7 +72,7 @@ function buildCard(card) {
 
     const footer = el('div', 'mt-auto flex items-center justify-between pt-2 text-sm');
     footer.append(el('span', 'font-bold', card.meta ?? ''));
-    const link = el('a', 'font-semibold text-teal-800 underline', 'Details');
+    const link = el('a', 'font-semibold text-sun underline', 'Details');
     link.href = card.url;
     footer.append(link);
     body.append(footer);

@@ -44,7 +44,8 @@ class AppServiceProvider extends ServiceProvider
         $perUser('swipe', 120);      // swiping is fast by nature
         $perUser('bookings', 10);    // creating and paying bookings
         $perUser('codes', 10);       // check-out codes have 6 digits: guessing must be slow
-        $perUser('sensitive', 6);    // data export, account deletion
+        $perUser('sensitive', 6);    // data export, account deletion, reviews, reports, payout details
+        $perUser('verification', 12); // a guide's verification steps (resend link, SMS code, uploads, call)
 
         // One password rule for the whole app. In production it also rejects
         // passwords that appear in known data breaches.

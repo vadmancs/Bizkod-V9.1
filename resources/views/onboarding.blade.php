@@ -1,19 +1,19 @@
 <x-layout title="Welcome">
     <div class="card p-6">
         <h1 class="text-3xl font-extrabold">Hi {{ $user->name }} 👋 What do you enjoy?</h1>
-        <p class="mt-1 text-stone-600">Pick a few interests so the first suggestions already fit you. You can skip this.</p>
+        <p class="mt-1 text-mist">Pick a few interests so the first suggestions already fit you. You can skip this.</p>
 
         <form method="POST" action="{{ route('onboarding.store') }}" class="mt-6 space-y-6">
             @csrf
             <div class="flex flex-wrap gap-2">
                 @foreach ($tags as $tag)
-                    <label class="cursor-pointer rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white">
+                    <label class="cursor-pointer rounded-full border border-line bg-panel px-3 py-1.5 text-sm font-semibold has-checked:border-sun has-checked:bg-sun has-checked:text-night">
                         <input class="sr-only" type="checkbox" name="interests[]" value="{{ $tag->id }}"> {{ $tag->emoji }} {{ $tag->name }}
                     </label>
                 @endforeach
             </div>
 
-            <label class="flex items-start gap-3 rounded-xl bg-stone-100 p-4 text-sm">
+            <label class="flex items-start gap-3 rounded-xl bg-raised p-4 text-sm">
                 <input type="hidden" name="personalization_consent" value="0">
                 <input class="check mt-0.5" type="checkbox" name="personalization_consent" value="1">
                 <span>
