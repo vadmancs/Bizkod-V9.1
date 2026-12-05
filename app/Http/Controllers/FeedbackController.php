@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\GuideReport;
+use App\Services\ReviewService;
 use App\Services\Verification\VerificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +18,7 @@ class FeedbackController extends Controller
      * A review is only possible for the tourist's own booking, after a tour
      * that really started and was closed – so every review is a verified one.
      */
-    public function review(Request $request, Booking $booking): RedirectResponse
+    public function review(Request $request, Booking $booking, ReviewService $reviews): RedirectResponse
     {
         Gate::authorize('actAsTourist', $booking);
         abort_unless($booking->canBeReviewed(), 422, 'This booking cannot be reviewed.');
@@ -28,21 +28,7 @@ class FeedbackController extends Controller
             'comment' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($booking, $data) {
-            $booking->review()->create($data + [
-                'tour_id' => $booking->tour_id, 'guide_id' => $booking->tour->guide_id, 'tourist_id' => $booking->tourist_id,
-            ]);
-
-            // Keep the guide's average up to date (row locked so two reviews cannot overwrite each other).
-            $profile = $booking->tour->guide->guideProfile()->lockForUpdate()->first();
-            if ($profile !== null) {
-                $count = $profile->rating_count + 1;
-                $profile->forceFill([
-                    'rating_avg' => round(($profile->rating_avg * $profile->rating_count + $data['rating']) / $count, 2),
-                    'rating_count' => $count,
-                ])->save();
-            }
-        });
+        $reviews->add($booking, (int) $data['rating'], $data['comment'] ?? null);
 
         return back()->with('status', 'Thank you for your review!');
     }

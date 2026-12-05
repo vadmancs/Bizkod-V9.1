@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Guide;
 
 use App\Enums\VerificationStatus;
 use App\Http\Controllers\Controller;
-use App\Models\Country;
 use App\Models\GuideVerification;
+use App\Models\Region;
 use App\Models\User;
 use App\Services\Verification\CallSlots;
 use App\Services\Verification\VerificationService;
@@ -30,7 +30,7 @@ class VerificationController extends Controller
             'user' => $user,
             'verification' => $verification,
             'status' => $verification->status,
-            'countries' => Country::with('cities')->orderBy('name')->get(),
+            'regions' => Region::with('cities')->orderBy('name')->get(),
             'languages' => config('marketplace.languages'),
             'slots' => $picksCall ? $slots->free($verification->city) : collect(),
             'day' => $request->query('day'),
@@ -42,7 +42,7 @@ class VerificationController extends Controller
         abort_if($request->user()->email_verified_at !== null, 403);
         $this->verification->sendEmailLink($request->user());
 
-        return back()->with('status', 'We sent the link again. In this demo you find it under "Messages".');
+        return back()->with('status', 'We sent the link again. In this demo you find it under "Notifications".');
     }
 
     /** Target of the signed link in the e-mail. The link only works for the account it was made for. */

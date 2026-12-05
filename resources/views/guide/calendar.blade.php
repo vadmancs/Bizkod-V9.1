@@ -14,7 +14,10 @@
             <h1 class="text-2xl font-extrabold tracking-tight">My calendar</h1>
             <p class="text-mist">All bookings at a glance. Pick a day to see where to be, when, and for how long.</p>
         </div>
-        <a class="btn" href="{{ route('guide.bookings.index') }}">All bookings as a list</a>
+        <div class="flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{{ route('guide.calendar.print', ['day' => $day->toDateString()]) }}" target="_blank" rel="noopener">🖨 Print this day</a>
+            <a class="btn" href="{{ route('guide.bookings.index') }}">All bookings as a list</a>
+        </div>
     </div>
 
     <div class="grid items-start gap-6 xl:grid-cols-[26rem_minmax(0,1fr)]">
@@ -166,11 +169,17 @@
                                         @if ($booking->note) <p class="mt-1 text-mist">“{{ $booking->note }}”</p> @endif
                                         <p class="mt-1 flex flex-wrap items-center justify-between gap-2 text-mist">
                                             <span>{{ $booking->tourist->email }}</span>
-                                            <a class="link" href="{{ route('guide.bookings.show', $booking) }}">Open booking →</a>
+                                            <span class="flex items-center gap-3">
+                                                <form method="POST" action="{{ route('chats.booking', $booking) }}">@csrf <button class="link cursor-pointer">Chat</button></form>
+                                                <a class="link" href="{{ route('guide.bookings.show', $booking) }}">Open booking →</a>
+                                            </span>
                                         </p>
                                     </li>
                                 @endforeach
                             </ul>
+                            @if ($run['slot'] && $run['bookings']->isNotEmpty())
+                                <form method="POST" action="{{ route('chats.group', $run['bookings']->first()) }}" class="mt-2">@csrf <button class="btn">👥 Group chat of this date</button></form>
+                            @endif
                             @if ($run['bookings']->isNotEmpty())
                                 <p class="mt-2 text-sm text-mist">You earn <span class="font-bold">{{ Money::format($run['payout_cents']) }}</span> for this tour.</p>
                             @endif

@@ -1,6 +1,7 @@
 <x-layout :title="$place->name">
+    <div class="photo-cover page-photo mb-4" aria-hidden="true"><img src="{{ $place->photoUrl() }}" alt=""></div>
     <div class="card p-6">
-        <p class="text-sm font-semibold text-mist">Place · {{ $place->city->name }}, {{ $place->city->country->name }}</p>
+        <p class="text-sm font-semibold text-mist">Place · {{ $place->city->label() }}</p>
         <h1 class="mt-1 text-3xl font-extrabold tracking-tight">{{ $place->tags->first()?->emoji }} {{ $place->name }}</h1>
         <div class="mt-3 flex flex-wrap gap-1">
             @foreach ($place->tags as $tag)

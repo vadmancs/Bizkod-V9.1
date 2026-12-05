@@ -5,9 +5,9 @@ namespace Tests\Feature\Concerns;
 use App\Enums\VerificationStatus;
 use App\Models\Booking;
 use App\Models\City;
-use App\Models\Country;
 use App\Models\PayoutDetail;
 use App\Models\PointOfInterest;
+use App\Models\Region;
 use App\Models\Tag;
 use App\Models\Tour;
 use App\Models\User;
@@ -21,7 +21,7 @@ trait BuildsMarketplace
 {
     protected function city(): City
     {
-        return City::first() ?? Country::create(['name' => 'Serbia', 'code' => 'RS'])
+        return City::first() ?? Region::create(['name' => 'Vojvodina'])
             ->cities()->create(['name' => 'Novi Sad', 'lat' => 45.26, 'lng' => 19.83]);
     }
 

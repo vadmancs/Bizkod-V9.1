@@ -2,7 +2,7 @@
     @php $profile = $tour->guide->guideProfile; @endphp
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <article class="space-y-6">
-            <div class="photo-cover h-56 rounded-2xl sm:h-72" aria-hidden="true"><img src="{{ $tour->city->photoUrl() }}" alt=""></div>
+            <div class="photo-cover h-56 rounded-2xl sm:h-72" aria-hidden="true"><img src="{{ $tour->photoUrl() }}" alt=""></div>
 
             <div>
                 <div class="flex flex-wrap gap-2">
@@ -11,7 +11,7 @@
                     @if ($tour->agency) <span class="chip">Offered by {{ $tour->agency->name }}</span> @endif
                 </div>
                 <h1 class="mt-2 text-3xl font-extrabold tracking-tight">{{ $tour->title }}</h1>
-                <p class="mt-1 text-mist">{{ $tour->city->name }}, {{ $tour->city->country->name }} · {{ $tour->durationLabel() }} · up to {{ $tour->max_adults }} {{ Str::plural('adult', $tour->max_adults) }}{{ $tour->max_children > 0 ? ' and '.$tour->max_children.' '.Str::plural('child', $tour->max_children) : ' · adults only' }} · {{ implode(', ', $tour->languages) }}</p>
+                <p class="mt-1 text-mist">{{ $tour->city->label() }} · {{ $tour->durationLabel() }} · up to {{ $tour->max_adults }} {{ Str::plural('adult', $tour->max_adults) }}{{ $tour->max_children > 0 ? ' and '.$tour->max_children.' '.Str::plural('child', $tour->max_children) : ' · adults only' }} · {{ implode(', ', $tour->languages) }}</p>
                 <div class="mt-3 flex flex-wrap gap-1">
                     @foreach ($tour->tags as $tag)
                         <span class="chip">{{ $tag->emoji }} {{ $tag->name }}</span>
@@ -37,8 +37,9 @@
                     <h2 class="mb-2 text-xl font-bold">Tour plan</h2>
                     <ol class="space-y-2">
                         @foreach ($tour->stops as $stop)
-                            <li class="card flex items-start gap-3 p-3">
+                            <li class="card flex items-center gap-3 p-3">
                                 <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-sun text-sm font-bold text-night">{{ $loop->iteration }}</span>
+                                <img class="thumb" src="{{ $stop->photoUrl() }}" alt="" loading="lazy">
                                 <div>
                                     <a class="font-semibold text-sun underline" href="{{ route('places.show', $stop) }}">{{ $stop->name }}</a>
                                     <p class="text-sm text-mist">{{ Str::limit($stop->description, 120) }}</p>
@@ -57,7 +58,7 @@
                         <p class="font-bold text-sun underline">{{ $tour->guide->name }}</p>
                         <p class="text-sm text-mist">{{ $profile?->headline }}</p>
                         @if ($profile)
-                            <p class="text-sm text-mist">★ {{ number_format($profile->rating_avg, 1) }} ({{ $profile->rating_count }} reviews) · {{ $profile->years_experience }} years guiding</p>
+                            <p class="text-sm"><x-rating :average="$profile->rating_avg" :count="$profile->rating_count" /> <span class="text-mist">· {{ $profile->years_experience }} years guiding</span></p>
                         @endif
                     </div>
                 </a>
@@ -79,15 +80,11 @@
 
             @if ($reviews->isNotEmpty())
                 <section>
-                    <h2 class="mb-1 text-xl font-bold">What travellers said</h2>
+                    <h2 class="mb-1 text-xl font-bold">What travellers said <x-rating class="ml-2 text-base font-normal" :average="$reviewStats->average" :count="(int) $reviewStats->n" /></h2>
                     <p class="mb-3 text-sm text-mist">Only travellers who really went on this tour can write a review.</p>
                     <div class="grid gap-3 md:grid-cols-2">
                         @foreach ($reviews as $review)
-                            <article class="card space-y-1 p-4 text-sm">
-                                <p class="font-bold text-amber-400" aria-label="{{ $review->rating }} of 5 stars">{{ str_repeat('★', $review->rating) }}<span class="text-mist/40">{{ str_repeat('★', 5 - $review->rating) }}</span></p>
-                                @if ($review->comment) <p class="text-paper">“{{ $review->comment }}”</p> @endif
-                                <p class="text-mist">{{ Str::before($review->tourist->name, ' ') }} · {{ $review->created_at->format('M Y') }}</p>
-                            </article>
+                            <x-review :review="$review" />
                         @endforeach
                     </div>
                 </section>
@@ -109,7 +106,12 @@
                 <a href="{{ route('login') }}" class="btn btn-primary w-full">Log in to book</a>
             @else
                 @can('book', $tour)
-                    <form method="GET" action="{{ route('bookings.checkout', $tour) }}" class="space-y-3">
+                    <form method="POST" action="{{ route('chats.start', $tour->guide) }}">
+                        @csrf
+                        <input type="hidden" name="tour" value="{{ $tour->id }}">
+                        <button class="btn w-full">💬 Ask {{ Str::before($tour->guide->name, ' ') }} a question</button>
+                    </form>
+                    <form method="GET" action="{{ route('bookings.checkout', $tour) }}" class="space-y-3 border-t border-line pt-4">
                         @if ($tour->isGroup())
                             <fieldset>
                                 <legend class="label">Choose a date</legend>

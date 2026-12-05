@@ -24,6 +24,12 @@
                 @if ($booking->note)
                     <p class="mt-4 rounded-xl bg-raised p-3 text-sm text-paper/85">Message from your guest: “{{ $booking->note }}”</p>
                 @endif
+                <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                    <form method="POST" action="{{ route('chats.booking', $booking) }}">@csrf <button class="btn">💬 Chat with your guest</button></form>
+                    @if ($booking->tour_slot_id && $booking->status !== BookingStatus::Cancelled)
+                        <form method="POST" action="{{ route('chats.group', $booking) }}">@csrf <button class="btn">👥 Group chat of this date</button></form>
+                    @endif
+                </div>
             </section>
 
             {{-- During the tour: the rotating check-out code. --}}

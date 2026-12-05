@@ -79,7 +79,7 @@ function setText() {
     title.textContent = place.name;
     sizeTitle(place.name);
     fitTitle();
-    sub.textContent = place.country;
+    sub.textContent = place.region;
     meta.textContent = toursLabel(place.tours);
     link.href = place.url;
     linkName.textContent = place.name;

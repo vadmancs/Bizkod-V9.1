@@ -24,9 +24,9 @@
             <div>
                 <label class="label" for="city_id">Your city</label>
                 <select class="input" id="city_id" name="city_id" required>
-                    @foreach ($countries as $country)
-                        <optgroup label="{{ $country->name }}">
-                            @foreach ($country->cities as $city)
+                    @foreach ($regions as $region)
+                        <optgroup label="{{ $region->name }}">
+                            @foreach ($region->cities as $city)
                                 <option value="{{ $city->id }}" @selected(old('city_id', $profile->city_id) == $city->id)>{{ $city->name }}</option>
                             @endforeach
                         </optgroup>

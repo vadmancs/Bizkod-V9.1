@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Guide;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TourRequest;
-use App\Models\Country;
 use App\Models\PointOfInterest;
+use App\Models\Region;
 use App\Models\Tag;
 use App\Models\Tour;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +76,7 @@ class TourController extends Controller
     private function formOptions(): array
     {
         return [
-            'countries' => Country::with('cities')->orderBy('name')->get(),
+            'regions' => Region::with('cities')->orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
             'places' => PointOfInterest::with('city')->orderBy('name')->get(),
             'languages' => config('marketplace.languages'),

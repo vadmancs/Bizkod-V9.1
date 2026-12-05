@@ -25,7 +25,7 @@ const minutes = JSON.parse(picker.dataset.minutes || '{}');                    /
 picker.querySelector('[data-stop-fallback]').remove();
 picker.querySelector('[data-stop-ui]').hidden = false;
 
-const map = L.map(picker.querySelector('[data-stop-map]'), { scrollWheelZoom: false, worldCopyJump: true }).setView([25, 15], 2);
+const map = L.map(picker.querySelector('[data-stop-map]'), { scrollWheelZoom: false, worldCopyJump: true }).setView([44.0, 20.9], 7)   // all of Serbia;
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

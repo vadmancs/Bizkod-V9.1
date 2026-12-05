@@ -25,9 +25,9 @@
             <div>
                 <label class="label" for="city_id">City</label>
                 <select class="input" id="city_id" name="city_id" required>
-                    @foreach ($countries as $country)
-                        <optgroup label="{{ $country->name }}">
-                            @foreach ($country->cities as $city)
+                    @foreach ($regions as $region)
+                        <optgroup label="{{ $region->name }}">
+                            @foreach ($region->cities as $city)
                                 <option value="{{ $city->id }}" data-lat="{{ $city->lat }}" data-lng="{{ $city->lng }}" @selected(old('city_id', $tour->city_id) == $city->id)>{{ $city->name }}</option>
                             @endforeach
                         </optgroup>
@@ -119,7 +119,7 @@
                     <div data-stop-map class="stop-map card h-96 overflow-hidden" role="application" aria-label="Map of places. Click a pin to add it to the tour."></div>
                     <p class="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-mist">
                         <span>Click a pin to add it, click again to remove it. The map follows the city you choose above.</span>
-                        <button type="button" class="link" data-stop-all>Show the whole world</button>
+                        <button type="button" class="link" data-stop-all>Show all of Serbia</button>
                     </p>
                 </div>
                 <div>

@@ -44,10 +44,10 @@
                             @unless ($emailDone)
                                 <p class="text-sm text-mist">We sent a link to <span class="font-semibold">{{ $user->email }}</span>. Open it to confirm.</p>
                                 <div class="flex flex-wrap gap-2">
-                                    <a class="btn btn-primary" href="{{ route('messages') }}">Open my messages</a>
+                                    <a class="btn btn-primary" href="{{ route('messages') }}">Open my notifications</a>
                                     <form method="POST" action="{{ route('guide.verification.email.resend') }}">@csrf <button class="btn">Send the link again</button></form>
                                 </div>
-                                <p class="text-xs text-mist">Demo: no real e-mail is sent. The link is under “Messages”.</p>
+                                <p class="text-xs text-mist">Demo: no real e-mail is sent. The link is under “Notifications”.</p>
                             @endunless
                         </div>
                         <div class="space-y-2">
@@ -112,9 +112,9 @@
                                 <div>
                                     <label class="label" for="city_id">City where you guide</label>
                                     <select class="input" id="city_id" name="city_id" required>
-                                        @foreach ($countries as $country)
-                                            <optgroup label="{{ $country->name }}">
-                                                @foreach ($country->cities as $city)
+                                        @foreach ($regions as $region)
+                                            <optgroup label="{{ $region->name }}">
+                                                @foreach ($region->cities as $city)
                                                     <option value="{{ $city->id }}" @selected(old('city_id', $verification->city_id) == $city->id)>{{ $city->name }}</option>
                                                 @endforeach
                                             </optgroup>
@@ -142,8 +142,8 @@
                                     <label class="label" for="local_city_id">If yes: for which city?</label>
                                     <select class="input" id="local_city_id" name="local_city_id">
                                         <option value="">–</option>
-                                        @foreach ($countries as $country)
-                                            @foreach ($country->cities as $city)
+                                        @foreach ($regions as $region)
+                                            @foreach ($region->cities as $city)
                                                 <option value="{{ $city->id }}" @selected(old('local_city_id', $verification->local_city_id) == $city->id)>{{ $city->name }}</option>
                                             @endforeach
                                         @endforeach
@@ -239,7 +239,7 @@
                 @endif
             </dl>
             <p class="border-t border-line pt-3 text-mist">There is no public register of guide licences in Serbia, so we check your declaration, your documents and a short video call.</p>
-            <a class="link" href="{{ route('messages') }}">My messages →</a>
+            <a class="link" href="{{ route('messages') }}">My notifications →</a>
         </aside>
     </div>
 </x-layout>

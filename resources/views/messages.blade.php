@@ -1,5 +1,5 @@
-<x-layout title="Messages">
-    <h1 class="mb-1 text-2xl font-extrabold tracking-tight">Messages</h1>
+<x-layout title="Notifications">
+    <h1 class="mb-1 text-2xl font-extrabold tracking-tight">Notifications</h1>
     <p class="mb-4 text-mist">A copy of every e-mail and SMS we sent you. In this demo no real e-mail or SMS leaves the server.</p>
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @forelse ($messages as $message)

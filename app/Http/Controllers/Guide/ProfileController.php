@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Guide;
 
 use App\Http\Controllers\Controller;
 use App\Models\Agency;
-use App\Models\Country;
 use App\Models\GuideProfile;
+use App\Models\Region;
 use App\Services\DocumentVault;
 use App\Services\Verification\VerificationService;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +28,7 @@ class ProfileController extends Controller
                 'city_id' => $user->verification?->city_id,
                 'years_experience' => 0,
             ]),
-            'countries' => Country::with('cities')->orderBy('name')->get(),
+            'regions' => Region::with('cities')->orderBy('name')->get(),
             'languages' => config('marketplace.languages'),
             'agencies' => Agency::with('city')->orderBy('name')->get(),
             'applications' => $user->badgeApplications()->get()->keyBy('agency_id'),

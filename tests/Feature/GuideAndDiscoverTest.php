@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\Dispute;
 use App\Models\GuideVerification;
 use App\Models\PointOfInterest;
@@ -46,6 +47,7 @@ class GuideAndDiscoverTest extends TestCase
     public function test_discover_filters_work(): void
     {
         $guide = $this->guide();
+        $guide->update(['name' => 'Jelena Ilić']);   // a fixed name: the search below also looks at guide names
         $cheap = $this->tour($guide, type: 'group', tags: ['Wine'], attributes: ['price_cents' => 1500, 'title' => 'Cheap wine walk']);
         $pricey = $this->tour($guide, tags: ['Art'], attributes: ['price_cents' => 9000, 'title' => 'Private art day', 'languages' => ['Hungarian']]);
 
@@ -81,11 +83,21 @@ class GuideAndDiscoverTest extends TestCase
             "/guide/tours/{$tourId}/edit", '/guide/profile', '/guide/payout', '/guide/verification', '/messages', '/my-data', '/terms'] as $url) {
             $this->actingAs($guide)->get($url)->assertOk();
         }
+        foreach (['/chats', '/guide/reviews', "/guide/calendar/print?day={$tomorrow}", '/credits'] as $url) {
+            $this->actingAs($guide)->get($url)->assertOk();
+        }
+        // Her chats: a private one on a booking and the group chat of tomorrow's group tour. Every thread opens.
+        $this->actingAs($guide)->get('/chats')->assertSee('Group: Old Town Bites')->assertSee('Private');
+        foreach (Conversation::where('guide_id', $guide->id)->get() as $conversation) {
+            $this->actingAs($guide)->get("/chats/{$conversation->id}")->assertOk();
+        }
+        $this->actingAs($guide)->get('/guide/reviews')->assertSee('Change my answer');
+
         // Tomorrow she has a private breakfast and a group walk: the agenda shows both and the way between them.
         $this->actingAs($guide)->get("/guide/calendar?day={$tomorrow}")->assertSee('Novi Sad Market Breakfast')->assertSee('Old Town Bites')->assertSee('Where to go next');
 
         // Guides in every stage of verification open their verification page.
-        foreach (User::whereIn('email', ['petar@example.com', 'sara@example.com', 'nikola@example.com', 'ivana@example.com', 'marko@example.com', 'tamara@example.com', 'emese@example.com', 'ines@example.com'])->get() as $applicant) {
+        foreach (User::whereIn('email', ['petar@example.com', 'sara@example.com', 'nikola@example.com', 'ivana@example.com', 'marko@example.com', 'tamara@example.com', 'emese@example.com', 'dusan@example.com'])->get() as $applicant) {
             $this->actingAs($applicant)->get('/guide/verification')->assertOk();
         }
 

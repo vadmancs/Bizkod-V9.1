@@ -11,14 +11,15 @@ use App\Models\Badge;
 use App\Models\BadgeApplication;
 use App\Models\Booking;
 use App\Models\City;
-use App\Models\Country;
 use App\Models\GuideReport;
 use App\Models\GuideVerification;
 use App\Models\PayoutDetail;
 use App\Models\PointOfInterest;
+use App\Models\Region;
 use App\Models\Review;
 use App\Models\Tag;
 use App\Models\Tour;
+use App\Models\TourSlot;
 use App\Models\User;
 use App\Models\VerificationCall;
 use App\Services\Booking\BookingService;
@@ -26,13 +27,16 @@ use App\Services\Booking\CheckCode;
 use App\Services\Booking\Deadlines;
 use App\Services\Booking\DisputeService;
 use App\Services\Booking\TripService;
+use App\Services\Chat\ChatService;
 use App\Services\DocumentVault;
 use App\Services\RecommendationService;
+use App\Services\ReviewService;
 use App\Services\Verification\VerificationService;
 use App\Support\Party;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -48,7 +52,12 @@ use Illuminate\Support\Str;
  */
 class DemoSeeder extends Seeder
 {
-    /** Guide headlines, tour titles and tour openings for the generated world tours, by main tag. */
+    /** Names for the invented guides of the generated towns. */
+    private const FIRST_NAMES = ['Nemanja', 'Tijana', 'Marko', 'Ivana', 'Nikola', 'Jelena', 'Miloš', 'Ana', 'Vuk', 'Katarina', 'Bojan', 'Maja', 'Lazar', 'Sanja', 'Ognjen', 'Dragana', 'Filip', 'Mina'];
+
+    private const LAST_NAMES = ['Jovanović', 'Stanković', 'Pavlović', 'Đorđević', 'Ilić', 'Marković', 'Nikolić', 'Petrović', 'Stojanović', 'Milošević', 'Kostić', 'Živković', 'Tomić', 'Ristić', 'Lukić', 'Vasić', 'Popović'];
+
+    /** Guide headlines, tour titles and tour openings for the generated tours, by main tag. */
     private const HEADLINES = [
         'Food' => 'Food walks with a {city} local', 'Wine' => 'Wine stories from {city}', 'History' => 'History walks through {city}',
         'Architecture' => 'The architecture of {city}, up close', 'Art' => 'Art and artists of {city}', 'Nightlife' => '{city} after dark',
@@ -105,6 +114,9 @@ class DemoSeeder extends Seeder
     /** @var array<string, PointOfInterest> */
     private array $places = [];
 
+    /** @var array<string, list<array{0: PointOfInterest, 1: list<string>}>> town name → its places with their tags */
+    private array $cityPlaces = [];
+
     /** @var array<string, User> */
     private array $guides = [];
 
@@ -141,11 +153,10 @@ class DemoSeeder extends Seeder
 
         $this->seedTags();
         $this->seedGeography();
-        $this->seedPlaces();
         $agencies = $this->seedAccountsAndAgencies();
         $this->seedGuides($agencies);
         $this->seedTours($agencies);
-        $this->seedWorld($agencies);
+        $this->seedTowns($agencies);
         $this->seedActivity();
         $this->seedApplicants();
 
@@ -165,66 +176,22 @@ class DemoSeeder extends Seeder
         }
     }
 
+    /** Regions, towns and places: Serbia only (database/seeders/data/serbia.php). */
     private function seedGeography(): void
     {
-        $world = [
-            ['Serbia', 'RS', [['Novi Sad', 45.2671, 19.8335], ['Subotica', 46.1005, 19.6651], ['Sremski Karlovci', 45.2025, 19.9340], ['Belgrade', 44.8125, 20.4612]]],
-            ['Hungary', 'HU', [['Budapest', 47.4979, 19.0402], ['Szeged', 46.2530, 20.1414]]],
-            ['Austria', 'AT', [['Vienna', 48.2082, 16.3738]]],
-            ['Italy', 'IT', [['Rome', 41.9028, 12.4964]]],
-            ['Portugal', 'PT', [['Lisbon', 38.7223, -9.1393]]],
-            ['Japan', 'JP', [['Kyoto', 35.0116, 135.7681]]],
-        ];
+        foreach (require __DIR__.'/data/serbia.php' as $regionName => $cities) {
+            $region = Region::create(['name' => $regionName]);
 
-        foreach ($world as [$name, $code, $cities]) {
-            $country = Country::create(['name' => $name, 'code' => $code]);
-            foreach ($cities as [$city, $lat, $lng]) {
-                $this->cities[$city] = $country->cities()->create(['name' => $city, 'lat' => $lat, 'lng' => $lng]);
+            foreach ($cities as [$cityName, $lat, $lng, , $places]) {
+                $city = $this->cities[$cityName] = $region->cities()->create(['name' => $cityName, 'lat' => $lat, 'lng' => $lng]);
+
+                foreach ($places as [$name, $placeLat, $placeLng, $tags, $description]) {
+                    $place = PointOfInterest::create(['city_id' => $city->id, 'name' => $name, 'lat' => $placeLat, 'lng' => $placeLng, 'description' => $description]);
+                    $place->tags()->attach($this->tagIds($tags));
+                    $this->places[$name] = $place;
+                    $this->cityPlaces[$cityName][] = [$place, $tags];
+                }
             }
-        }
-    }
-
-    private function seedPlaces(): void
-    {
-        // [city, name, lat, lng, tags, description]  (coordinates are approximate)
-        $places = [
-            ['Novi Sad', 'Petrovaradin Fortress', 45.2527, 19.8617, ['History', 'Photography', 'Architecture'], 'The "Gibraltar on the Danube": a huge 18th-century fortress with underground tunnels, artists\' studios and the best sunset view over Novi Sad.'],
-            ['Novi Sad', 'Dunavska Street & Old Town', 45.2565, 19.8490, ['Architecture', 'Coffee', 'History'], 'The oldest street in the city, lined with pastel townhouses, bookshops and café terraces that fill up from the first sunny day.'],
-            ['Novi Sad', 'Štrand Beach', 45.2377, 19.8459, ['Nature', 'Family'], 'A sandy city beach on the Danube under the Liberty Bridge, loved by locals for swimming, volleyball and lazy afternoons.'],
-            ['Novi Sad', 'Fish Market (Riblja pijaca)', 45.2551, 19.8418, ['Markets', 'Food'], 'A busy green market where farmers from the surrounding villages sell cheese, kajmak, smoked meat and seasonal fruit.'],
-            ['Novi Sad', 'Chinese Quarter Creative District', 45.2478, 19.8530, ['Art', 'Nightlife', 'Hidden gems'], 'Old factory halls turned into studios, concert venues and murals – the alternative heart of the city.'],
-            ['Novi Sad', 'Gallery of Matica Srpska', 45.2540, 19.8440, ['Art', 'History'], 'One of the richest collections of Serbian art from the 16th to the 20th century, in a calm square of three galleries.'],
-            ['Novi Sad', 'Fruška Gora National Park', 45.1560, 19.7100, ['Nature', 'Cycling', 'Spiritual'], 'A forested ridge south of the city with hiking and cycling trails, lakes and sixteen Orthodox monasteries.'],
-            ['Sremski Karlovci', 'Karlovci Wine Cellars', 45.2030, 19.9335, ['Wine', 'Food', 'History'], 'Family cellars pouring Bermet, the local spiced dessert wine once served at the Viennese court.'],
-            ['Sremski Karlovci', 'Patriarchate Court', 45.2023, 19.9343, ['Architecture', 'Spiritual', 'History'], 'A grand 19th-century palace on the baroque main square, next to the Four Lions fountain.'],
-            ['Sremski Karlovci', 'Honey & Gingerbread Workshop', 45.2015, 19.9360, ['Crafts', 'Family', 'Food'], 'A small family workshop where traditional gingerbread hearts are still painted by hand.'],
-            ['Subotica', 'Subotica City Hall', 46.1003, 19.6656, ['Architecture', 'History', 'Photography'], 'The landmark of Subotica: a colourful Hungarian Art Nouveau town hall with a 45-metre lookout tower.'],
-            ['Subotica', 'Subotica Synagogue', 46.1030, 19.6640, ['Architecture', 'Spiritual'], 'One of the finest Art Nouveau synagogues in Europe, restored with its stained glass and painted dome.'],
-            ['Subotica', 'Raichle Palace', 46.0975, 19.6680, ['Architecture', 'Art'], 'A playful Art Nouveau mansion with a heart-shaped gate, today a modern art gallery.'],
-            ['Subotica', 'Lake Palić', 46.1000, 19.7600, ['Nature', 'Family', 'Cycling'], 'A spa-era lake resort with a long promenade, old villas, a zoo and a flat cycling path around the water.'],
-            ['Subotica', 'Palić Wine Road', 46.0900, 19.7900, ['Wine', 'Food'], 'Sandy-soil vineyards and small wineries around Palić and Hajdukovo, known for light whites and Kadarka.'],
-            ['Subotica', 'Buvljak Flea Market', 46.0850, 19.6500, ['Markets', 'Hidden gems'], 'A sprawling weekend market where you can find anything from antiques to homemade paprika.'],
-            ['Belgrade', 'Kalemegdan Fortress', 44.8231, 20.4500, ['History', 'Photography'], 'The ancient citadel above the meeting point of the Sava and the Danube.'],
-            ['Belgrade', 'Skadarlija', 44.8177, 20.4650, ['Food', 'Music', 'Nightlife'], 'A cobbled bohemian street of traditional restaurants with live tamburica bands.'],
-            ['Belgrade', 'Savamala Street Art', 44.8130, 20.4520, ['Art', 'Nightlife', 'Hidden gems'], 'Murals, design shops and clubs in old riverside warehouses.'],
-            ['Budapest', 'Great Market Hall', 47.4870, 19.0585, ['Markets', 'Food'], 'A 19th-century iron market hall full of paprika, salami and lángos stands.'],
-            ['Budapest', 'Ruin Bars of District VII', 47.4970, 19.0630, ['Nightlife', 'Hidden gems'], 'Bars built into abandoned courtyards, furnished with whatever was found.'],
-            ['Budapest', "Fisherman's Bastion", 47.5022, 19.0348, ['Architecture', 'Photography'], 'Fairy-tale terraces with the classic panorama of the Danube and Parliament.'],
-            ['Szeged', 'Votive Church & Dóm Square', 46.2487, 20.1490, ['Architecture', 'Spiritual', 'Music'], 'A twin-towered brick cathedral on a square that hosts open-air concerts in summer.'],
-            ['Vienna', 'Naschmarkt', 48.1985, 16.3630, ['Markets', 'Food'], 'Vienna\'s best-known market: over a hundred stalls of food from around the world.'],
-            ['Vienna', 'Traditional Coffee Houses', 48.2100, 16.3660, ['Coffee', 'History'], 'Marble tables, newspapers on wooden holders and cake – a Viennese institution.'],
-            ['Rome', 'Trastevere Backstreets', 41.8890, 12.4700, ['Food', 'Hidden gems'], 'Ivy-covered lanes with family trattorias away from the main sights.'],
-            ['Rome', 'Testaccio Market', 41.8770, 12.4750, ['Markets', 'Food'], 'The neighbourhood market where Romans actually eat lunch.'],
-            ['Lisbon', 'Alfama Fado Houses', 38.7120, -9.1300, ['Music', 'History', 'Nightlife'], 'Tiny taverns in the oldest quarter where fado is sung by candlelight.'],
-            ['Lisbon', 'LX Factory', 38.7035, -9.1785, ['Art', 'Crafts', 'Coffee'], 'A former textile factory turned into studios, bookshops and cafés.'],
-            ['Kyoto', 'Nishiki Market', 35.0050, 135.7650, ['Food', 'Markets'], 'A narrow covered street known as "Kyoto\'s kitchen".'],
-            ['Kyoto', 'Fushimi Inari Shrine', 34.9671, 135.7727, ['Spiritual', 'Photography', 'Nature'], 'Thousands of red torii gates winding up a forested mountain.'],
-        ];
-
-        foreach ($places as [$city, $name, $lat, $lng, $tags, $description]) {
-            $place = PointOfInterest::create(['city_id' => $this->cities[$city]->id, 'name' => $name, 'lat' => $lat, 'lng' => $lng, 'description' => $description]);
-            $place->tags()->attach($this->tagIds($tags));
-            $this->places[$name] = $place;
         }
     }
 
@@ -238,8 +205,8 @@ class DemoSeeder extends Seeder
         foreach ([
             ['Panonija Tours', 'agency@example.com', 'A licensed Novi Sad agency that checks and trains local hosts.', 'Novi Sad'],
             ['Subotica Heritage Guides', 'heritage@example.com', 'An association of licensed guides specialised in Art Nouveau heritage.', 'Subotica'],
-            ['Old World Walks', 'oldworld@example.com', 'A European network that checks the licences and references of city guides.', null],
-            ['Open Road Collective', 'openroad@example.com', 'An international agency that trains and vouches for local hosts outside Europe.', null],
+            ['Belgrade Insider Guides', 'insider@example.com', 'A Belgrade agency that checks the licences and references of city guides.', 'Belgrade'],
+            ['South Serbia Trails', 'south@example.com', 'An agency from Niš that trains and vouches for local hosts in the south and east of the country.', 'Niš'],
         ] as [$name, $email, $description, $city]) {
             // An agency with a city also reviews the guide applications of that city.
             $agency = new Agency(['name' => $name, 'description' => $description, 'city_id' => $city ? $this->cities[$city]->id : null]);
@@ -249,8 +216,8 @@ class DemoSeeder extends Seeder
             $agencies[$name] = $agency;
         }
 
-        // The admin and the two city agencies take verification calls every day, 08:00–20:00.
-        foreach (User::whereIn('email', ['admin@example.com', 'agency@example.com', 'heritage@example.com'])->pluck('id') as $hostId) {
+        // The admin and the city agencies take verification calls every day, 08:00–20:00.
+        foreach (User::whereIn('email', ['admin@example.com', 'agency@example.com', 'heritage@example.com', 'insider@example.com', 'south@example.com'])->pluck('id') as $hostId) {
             DB::table('call_availabilities')->insert(array_map(fn (int $weekday) => ['user_id' => $hostId, 'weekday' => $weekday, 'starts' => '08:00', 'ends' => '20:00'], range(1, 7)));
         }
 
@@ -260,27 +227,22 @@ class DemoSeeder extends Seeder
     /** @param  array<string, Agency>  $agencies */
     private function seedGuides(array $agencies): void
     {
-        // [name, email, city, headline, languages, years, rating, reviews, badge agency, bio]
+        // [name, email, city, headline, languages, years, badge agency, bio]
         $guides = [
-            ['Milica Petrov', 'guide@example.com', 'Novi Sad', 'Market-to-table food walks with a local cook', ['English', 'Serbian', 'German'], 6, 4.9, 87, 'Panonija Tours', 'Born and raised in Novi Sad. I cooked in my family\'s restaurant for years and now I show visitors where we really shop and eat.'],
-            ['Stefan Ilić', 'stefan@example.com', 'Novi Sad', 'Street art, studios and the city after dark', ['English', 'Serbian'], 3, 4.6, 31, null, 'Musician and festival volunteer. I know which courtyard has a concert tonight.'],
-            ['Jovana Nikolić', 'jovana@example.com', 'Sremski Karlovci', 'Fourth-generation winemaker\'s daughter', ['English', 'Serbian', 'Italian'], 8, 4.8, 64, 'Panonija Tours', 'My family has made Bermet for four generations. I love explaining why it tastes like Christmas.'],
-            ['Áron Kovács', 'aron@example.com', 'Subotica', 'Art Nouveau stories from an architecture student', ['English', 'Hungarian', 'Serbian'], 2, 4.7, 22, 'Subotica Heritage Guides', 'I study architecture and grew up among these buildings. I will show you details most people walk past.'],
-            ['Emese Tóth', 'emese@example.com', 'Subotica', 'Easy bike rides around Lake Palić', ['English', 'Hungarian', 'German'], 5, 4.5, 40, null, 'Teacher during the week, cyclist at the weekend. My tours are relaxed and family-friendly.'],
-            ['Luka Marković', 'luka@example.com', 'Belgrade', 'Belgrade beyond the postcards', ['English', 'Serbian'], 4, 4.4, 18, null, 'A history graduate who prefers side streets to main squares.'],
-            ['Dóra Szabó', 'dora@example.com', 'Budapest', 'Markets, ruin bars and Jewish Quarter tales', ['English', 'Hungarian'], 7, 4.8, 120, 'Subotica Heritage Guides', 'Food blogger and licensed guide. I plan every walk around what is in season.'],
-            ['Anna Huber', 'anna@example.com', 'Vienna', 'Coffee-house culture with a Viennese', ['English', 'German'], 5, 4.6, 55, null, 'I collect old café stories and cake recommendations.'],
-            ['Marco Bianchi', 'marco@example.com', 'Rome', 'Eat like a Roman in Trastevere and Testaccio', ['English', 'Italian'], 9, 4.9, 210, null, 'A third-generation Roman who believes carbonara has exactly four ingredients.'],
-            ['Inês Costa', 'ines@example.com', 'Lisbon', 'Fado nights and hidden viewpoints', ['English', 'Portuguese'], 4, 4.7, 73, null, 'I sing fado as a hobby and know the houses where locals go.'],
-            ['Yuki Tanaka', 'yuki@example.com', 'Kyoto', 'Quiet Kyoto: markets and shrines at sunrise', ['English', 'Japanese'], 6, 4.9, 98, null, 'Early bird and tea lover. We start before the crowds.'],
+            ['Milica Petrov', 'guide@example.com', 'Novi Sad', 'Market-to-table food walks with a local cook', ['English', 'Serbian', 'German'], 6, 'Panonija Tours', 'Born and raised in Novi Sad. I cooked in my family\'s restaurant for years and now I show visitors where we really shop and eat.'],
+            ['Stefan Ilić', 'stefan@example.com', 'Novi Sad', 'Street art, studios and the city after dark', ['English', 'Serbian'], 3, null, 'Musician and festival volunteer. I know which courtyard has a concert tonight.'],
+            ['Jovana Nikolić', 'jovana@example.com', 'Sremski Karlovci', 'Fourth-generation winemaker\'s daughter', ['English', 'Serbian', 'Italian'], 8, 'Panonija Tours', 'My family has made Bermet for four generations. I love explaining why it tastes like Christmas.'],
+            ['Áron Kovács', 'aron@example.com', 'Subotica', 'Art Nouveau stories from an architecture student', ['English', 'Hungarian', 'Serbian'], 2, 'Subotica Heritage Guides', 'I study architecture and grew up among these buildings. I will show you details most people walk past.'],
+            ['Emese Tóth', 'emese@example.com', 'Subotica', 'Easy bike rides around Lake Palić', ['English', 'Hungarian', 'German'], 5, null, 'Teacher during the week, cyclist at the weekend. My tours are relaxed and family-friendly.'],
+            ['Luka Marković', 'luka@example.com', 'Belgrade', 'Belgrade beyond the postcards', ['English', 'Serbian'], 4, null, 'A history graduate who prefers side streets to main squares.'],
+            ['Teodora Simić', 'teodora@example.com', 'Belgrade', 'Markets, kafanas and the river side of Belgrade', ['English', 'Serbian', 'French'], 7, 'Belgrade Insider Guides', 'Food writer and licensed guide. I plan every walk around what is in season at the market.'],
+            ['Dušan Pavlović', 'dusan@example.com', 'Niš', 'Three empires and the best breakfast in Niš', ['English', 'Serbian', 'Russian'], 9, 'South Serbia Trails', 'A history teacher who believes that every story is better with a warm burek in your hand.'],
         ];
 
-        foreach ($guides as [$name, $email, $city, $headline, $languages, $years, $rating, $reviews, $agency, $bio]) {
+        foreach ($guides as [$name, $email, $city, $headline, $languages, $years, $agency, $bio]) {
             $user = $this->user($name, $email, UserRole::Guide, bio: $bio);
             $profile = $user->guideProfile()->make(['city_id' => $this->cities[$city]->id, 'headline' => $headline, 'languages' => $languages, 'years_experience' => $years]);
-            $profile->rating_avg = $rating;
-            $profile->rating_count = $reviews;
-            $profile->save();
+            $profile->save();   // the rating is calculated from real reviews at the end (seedActivity)
 
             if ($agency !== null) {
                 Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$agency]->id, 'granted_at' => now()->subMonths(3)]);
@@ -311,12 +273,10 @@ class DemoSeeder extends Seeder
             ['Emese Tóth', 'Subotica', 'Flea Market Treasure Hunt', 'group', 120, 12, 8, ['Markets', 'Hidden gems', 'Crafts'], ['Buvljak Flea Market'], 'I teach you how to bargain in three languages and where the real antiques hide.', null],
             ['Luka Marković', 'Belgrade', 'Kalemegdan to Savamala: Belgrade Unfiltered', 'group', 180, 20, 12, ['History', 'Art', 'Hidden gems'], ['Kalemegdan Fortress', 'Savamala Street Art'], 'Two thousand years of history, then straight into the street-art district.', null],
             ['Luka Marković', 'Belgrade', 'Skadarlija Evening: Food & Tamburica', 'private', 180, 85, 6, ['Food', 'Music', 'Nightlife'], ['Skadarlija'], 'A long bohemian dinner with live music, the way Belgraders do it.', null],
-            ['Dóra Szabó', 'Budapest', 'Great Market Hall Tasting Tour', 'group', 150, 39, 10, ['Food', 'Markets', 'History'], ['Great Market Hall'], 'Paprika, pickles, salami and lángos with a food blogger.', null],
-            ['Dóra Szabó', 'Budapest', 'Ruin Bars & Jewish Quarter Stories', 'group', 180, 30, 12, ['Nightlife', 'History', 'Hidden gems'], ['Ruin Bars of District VII'], 'The history of District VII told through its courtyards and bars.', null],
-            ['Anna Huber', 'Vienna', 'Vienna Coffee House Morning', 'private', 150, 80, 4, ['Coffee', 'History', 'Food'], ['Traditional Coffee Houses', 'Naschmarkt'], 'Three classic cafés, three cakes and a stroll through the Naschmarkt.', null],
-            ['Marco Bianchi', 'Rome', 'Trastevere & Testaccio Food Crawl', 'group', 210, 55, 10, ['Food', 'Markets', 'Hidden gems'], ['Testaccio Market', 'Trastevere Backstreets'], 'Supplì, carbonara and gelato where Romans queue.', null],
-            ['Inês Costa', 'Lisbon', 'Alfama Fado Night with a Singer', 'private', 180, 120, 6, ['Music', 'Nightlife', 'History'], ['Alfama Fado Houses'], 'Dinner in a fado house and the meaning behind the songs.', null],
-            ['Yuki Tanaka', 'Kyoto', 'Sunrise at Fushimi Inari & Nishiki Breakfast', 'private', 240, 130, 4, ['Spiritual', 'Photography', 'Food'], ['Fushimi Inari Shrine', 'Nishiki Market'], 'Walk the torii gates before the crowds, then breakfast at the market.', null],
+            ['Teodora Simić', 'Belgrade', 'Belgrade Markets & Kafana Classics', 'group', 180, 32, 10, ['Food', 'Markets', 'History'], ['Skadarlija', 'Kalemegdan Fortress'], 'Kajmak, ajvar and grilled meat where Belgraders really eat, with the stories behind every dish.', 'Belgrade Insider Guides'],
+            ['Teodora Simić', 'Belgrade', 'Zemun Fish Lunch & Gardoš Sunset', 'private', 210, 90, 6, ['Food', 'Photography', 'Hidden gems'], ['Zemun & Gardoš Tower'], 'A slow walk through the old river town, a fish lunch by the Danube and the best sunset in the city.', null],
+            ['Dušan Pavlović', 'Niš', 'Niš in Three Empires', 'group', 210, 24, 12, ['History', 'Architecture', 'Hidden gems'], ['Niš Fortress', 'Skull Tower', 'Mediana Roman Villa'], 'Roman, Ottoman and Serbian Niš in one afternoon – the city where Constantine the Great was born.', 'South Serbia Trails'],
+            ['Dušan Pavlović', 'Niš', "Burek Breakfast & the Coppersmiths' Alley", 'private', 150, 50, 6, ['Food', 'Coffee', 'Markets'], ['Niš Burek Bakeries', 'Kazandžijsko Sokače'], 'We start with burek straight from the oven and end with coffee in the old craftsmen\'s street.', null],
         ];
 
         foreach ($tours as $index => [$guide, $city, $title, $type, $minutes, $price, $max, $tags, $stops, $description, $agency]) {
@@ -357,84 +317,76 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * The rest of the world: real cities and places from data/world.php, with
-     * two invented guides and four generated tours per city.
+     * Every town outside the hand-written ones gets two invented guides,
+     * one tour per place and one "best of" day tour.
      *
      * @param  array<string, Agency>  $agencies
      */
-    private function seedWorld(array $agencies): void
+    private function seedTowns(array $agencies): void
     {
         $agencies = array_values($agencies);
+        $handWritten = ['Novi Sad', 'Sremski Karlovci', 'Subotica'];
         $n = 0;
 
-        foreach (require __DIR__.'/data/world.php' as [$countryName, $code, $priceLevel, $language, $firstNames, $lastNames, $cities]) {
-            $country = Country::firstOrCreate(['code' => $code], ['name' => $countryName]);
-
-            foreach ($cities as $c => [$cityName, $lat, $lng, $places]) {
-                $city = $this->cities[$cityName] = $country->cities()->create(['name' => $cityName, 'lat' => $lat, 'lng' => $lng]);
-
-                $cityPlaces = [];
-                foreach ($places as [$name, $placeLat, $placeLng, $tags, $description]) {
-                    $place = PointOfInterest::create(['city_id' => $city->id, 'name' => $name, 'lat' => $placeLat, 'lng' => $placeLng, 'description' => $description]);
-                    $place->tags()->attach($this->tagIds($tags));
-                    $cityPlaces[] = [$place, $tags];
-                }
-
-                $guides = [];
-                foreach ([0, 1] as $g) {
-                    $n++;
-                    $name = $firstNames[($c * 2 + $g) % 4].' '.$lastNames[($c * 3 + $g + 1) % 4];
-                    $mainTag = $cityPlaces[$g][1][0];
-
-                    $user = $this->user($name, Str::slug($name, '.').".{$n}@example.com", UserRole::Guide, bio: [
-                        "I have lived in {$cityName} all my life and love showing visitors the places I go to myself.",
-                        "I moved to {$cityName} to study and never left. My tours are relaxed, with time for questions.",
-                        "Born in {$cityName}. I guide at weekends because my city deserves better than a checklist.",
-                    ][$n % 3]);
-                    $profile = $user->guideProfile()->make([
-                        'city_id' => $city->id,
-                        'headline' => str_replace('{city}', $cityName, self::HEADLINES[$mainTag]),
-                        'languages' => array_values(array_unique(['English', $language])),
-                        'years_experience' => mt_rand(1, 12),
-                    ]);
-                    $profile->rating_avg = 4.2 + mt_rand(0, 8) / 10;
-                    $profile->rating_count = mt_rand(4, 180);
-                    $profile->save();
-
-                    if ($n % 3 === 0) {
-                        Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$n % count($agencies)]->id, 'granted_at' => now()->subMonths(mt_rand(1, 18))]);
-                    }
-                    $this->verifiedGuide($user, $city, $profile->languages);
-                    $guides[] = $user;
-                }
-
-                // One tour per place…
-                $base = [12, 22, 35][$priceLevel - 1];
-                foreach ($cityPlaces as $i => [$place, $tags]) {
-                    $group = ($i + $c) % 2 === 1;
-                    $perPerson = $base + mt_rand(0, 3) * [3, 5, 8][$priceLevel - 1];
-
-                    $this->generatedTour($guides[$i % 2], $city, [
-                        'title' => str_replace(['{poi}', '{city}'], [$place->name, $cityName], self::TITLES[$tags[0]][($n + $i) % 2]),
-                        'description' => self::PITCHES[$tags[0]].' '.$place->description,
-                        'type' => $group ? 'group' : 'private',
-                        'duration_minutes' => [120, 150, 180, 240][($n + $i) % 4],
-                        'price_cents' => ($group ? $perPerson : (int) (round($perPerson * 1.6 / 5) * 5)) * 100,
-                        ...$this->limits($group ? 10 : 6, $tags),
-                    ], $tags, [$place], $n + $i);
-                }
-
-                // …and one "best of" day that visits all three.
-                $names = array_map(fn (array $entry) => $entry[0]->name, $cityPlaces);
-                $this->generatedTour($guides[1], $city, [
-                    'title' => "{$cityName} in a Day with a Local",
-                    'description' => "The essentials and my personal favourites in one relaxed day: {$names[0]}, {$names[1]} and {$names[2]} – with time for coffee and questions.",
-                    'type' => 'private',
-                    'duration_minutes' => 300,
-                    'price_cents' => $base * 3 * 100,
-                    ...$this->limits(6, ['History']),
-                ], ['History', 'Hidden gems', 'Photography'], array_column($cityPlaces, 0), $n);
+        foreach ($this->cityPlaces as $cityName => $cityPlaces) {
+            if (in_array($cityName, $handWritten, true)) {
+                continue;
             }
+            $city = $this->cities[$cityName];
+            $c = $city->id;
+
+            $guides = [];
+            foreach ([0, 1] as $g) {
+                $n++;
+                $name = self::FIRST_NAMES[($n * 5 + $g) % count(self::FIRST_NAMES)].' '.self::LAST_NAMES[($n * 7 + $c) % count(self::LAST_NAMES)];
+                $mainTag = $cityPlaces[$g][1][0];
+
+                $user = $this->user($name, Str::slug($name, '.').".{$n}@example.com", UserRole::Guide, bio: [
+                    "I have lived in {$cityName} all my life and love showing visitors the places I go to myself.",
+                    "I moved to {$cityName} to study and never left. My tours are relaxed, with time for questions.",
+                    "Born in {$cityName}. I guide at weekends because my town deserves better than a checklist.",
+                ][$n % 3]);
+                $profile = $user->guideProfile()->create([
+                    'city_id' => $city->id,
+                    'headline' => str_replace('{city}', $cityName, self::HEADLINES[$mainTag]),
+                    'languages' => array_values(array_unique(['English', 'Serbian', ['German', 'Russian', 'Hungarian', 'French', 'Italian'][$n % 5]])),
+                    'years_experience' => mt_rand(1, 12),
+                ]);
+
+                if ($n % 3 === 0) {
+                    Badge::create(['guide_id' => $user->id, 'agency_id' => $agencies[$n % count($agencies)]->id, 'granted_at' => now()->subMonths(mt_rand(1, 18))]);
+                }
+                $this->verifiedGuide($user, $city, $profile->languages);
+                $guides[] = $user;
+            }
+
+            // One tour per place… (Belgrade and the mountain resorts cost a little more)
+            $base = in_array($cityName, ['Belgrade', 'Zlatibor', 'Mokra Gora'], true) ? 18 : 12;
+            foreach ($cityPlaces as $i => [$place, $tags]) {
+                $group = ($i + $c) % 2 === 1;
+                $perPerson = $base + mt_rand(0, 3) * 3;
+
+                $this->generatedTour($guides[$i % 2], $city, [
+                    'title' => str_replace(['{poi}', '{city}'], [$place->name, $cityName], self::TITLES[$tags[0]][($n + $i) % 2]),
+                    'description' => self::PITCHES[$tags[0]].' '.$place->description,
+                    'type' => $group ? 'group' : 'private',
+                    'duration_minutes' => [120, 150, 180, 240][($n + $i) % 4],
+                    'price_cents' => ($group ? $perPerson : (int) (round($perPerson * 1.6 / 5) * 5)) * 100,
+                    ...$this->limits($group ? 10 : 6, $tags),
+                ], $tags, [$place], $n + $i);
+            }
+
+            // …and one "best of" day that visits the first three.
+            $first = array_slice($cityPlaces, 0, 3);
+            $names = array_map(fn (array $entry) => $entry[0]->name, $first);
+            $this->generatedTour($guides[1], $city, [
+                'title' => "{$cityName} in a Day with a Local",
+                'description' => "The essentials and my personal favourites in one relaxed day: {$names[0]}, {$names[1]} and {$names[2]} – with time for coffee and questions.",
+                'type' => 'private',
+                'duration_minutes' => 300,
+                'price_cents' => $base * 3 * 100,
+                ...$this->limits(6, ['History']),
+            ], ['History', 'Hidden gems', 'Photography'], array_column($first, 0), $n);
         }
     }
 
@@ -560,8 +512,8 @@ class DemoSeeder extends Seeder
         // Among the verified guides: one licence that expires soon, one that expired, one suspended after a report.
         $luka = $this->guides['Luka Marković']->verification;
         $luka->update(['licence_expires_at' => today()->addDays(12)]);
-        $this->guides['Anna Huber']->verification->update(['licence_expires_at' => today()->addDays(45)]);
-        $this->guides['Inês Costa']->verification->update(['status' => VerificationStatus::LicenceExpired, 'licence_expires_at' => today()->subDays(4)]);
+        $this->guides['Teodora Simić']->verification->update(['licence_expires_at' => today()->addDays(45)]);
+        $this->guides['Dušan Pavlović']->verification->update(['status' => VerificationStatus::LicenceExpired, 'licence_expires_at' => today()->subDays(4)]);
 
         // A safety report from a traveller who was on a tour with Emese: she is suspended until a person has looked.
         $emese = $this->guides['Emese Tóth'];
@@ -650,16 +602,18 @@ class DemoSeeder extends Seeder
             }
         }
 
-        // Seventy past bookings, one per day, with a realistic mix of endings.
+        // 140 past bookings, one per day, with a realistic mix of endings. Seven out of ten go to
+        // the first thirty tours, so that some guides are clearly more popular than others.
         $privateTours = Tour::where('type', 'private')->with('guide')->orderBy('id')->get();
-        for ($i = 0; $i < 70; $i++) {
+        for ($i = 0; $i < 140; $i++) {
             $outcome = match (true) {
                 $i % 12 === 5 => 'guide_no_show',
                 $i % 12 === 9 => 'cancelled',
                 $i % 17 === 11 => 'tourist_no_show',
                 default => 'completed',
             };
-            $this->pastBooking($travellers[$i % 30], $privateTours[($i * 7) % $privateTours->count()], now()->subDays($i + 3)->setTime(10 + $i % 6, 0), $outcome);
+            $pool = $i % 10 < 7 ? min(30, $privateTours->count()) : $privateTours->count();
+            $this->pastBooking($travellers[$i % 30], $privateTours[($i * 7) % $pool], now()->subDays($i + 3)->setTime(10 + $i % 6, 0), $outcome);
         }
 
         $breakfast = Tour::where('title', 'Novi Sad Market Breakfast & Home Cooking')->with('guide')->firstOrFail();
@@ -687,9 +641,52 @@ class DemoSeeder extends Seeder
         // …and one open dispute that she and the tourist can still settle themselves.
         $this->pastBooking($travellers[2], $breakfast, now()->subDays(2)->setTime(7, 0), 'dispute_shorter');
 
+        $this->seedChats($travellers, $breakfast, $tomorrow, $cellar);
+
         // For the admin screen: one case only a person can decide, and one already closed.
         $this->pastBooking($travellers[3], $photoWalk, now()->subDay()->setTime(7, 0), 'dispute_not_found');
         $this->pastBooking($travellers[4], $cellar, now()->subDays(5)->setTime(7, 0), 'settled_half');
+
+        // Every guide's stars are calculated from the reviews written above – nothing is invented.
+        $reviews = app(ReviewService::class);
+        foreach (Review::distinct()->pluck('guide_id') as $guideId) {
+            $reviews->refresh($guideId);
+        }
+        // Milica answers her reviews.
+        foreach (Review::where('guide_id', $this->guides['Milica Petrov']->id)->whereNotNull('comment')->oldest('id')->limit(3)->get() as $n => $review) {
+            $reviews->reply($review, $this->guides['Milica Petrov'], ['Thank you! Cooking together is my favourite part too.', 'So glad you enjoyed it – greetings to the whole family!', 'Thank you for coming. Next time we do the autumn menu.'][$n]);
+        }
+    }
+
+    /**
+     * A few conversations, so the chat is not empty: a private chat on a booking,
+     * the group chat of tomorrow's group tour, and a question before booking
+     * (where the phone number is hidden).
+     *
+     * @param  Collection<int, User>  $travellers
+     */
+    private function seedChats(Collection $travellers, Tour $breakfast, TourSlot $tomorrow, Tour $cellar): void
+    {
+        $chat = app(ChatService::class);
+        $milica = $this->guides['Milica Petrov'];
+
+        $booking = $milica->guideBookings()->where('tourist_id', $travellers[0]->id)->where('bookings.status', 'booked')->with(['tourist', 'tour.guide'])->firstOrFail();
+        $private = $chat->forBooking($booking);
+        $chat->send($private, $travellers[0], 'Hello Milica! We are vegetarian – is the cooking part OK for us?');
+        $chat->send($private, $milica, 'Of course! We will make gibanica and a pepper stew without meat. See you at the Fish Market at 9.');
+        $chat->send($private, $travellers[0], 'Perfect, thank you. If we are late, my number is +44 7700 900123.');
+
+        $group = $chat->groupFor($tomorrow->load('tour'));
+        $chat->send($group, $milica, 'Welcome everybody! We meet at 13:30 on Dunavska Street, in front of the big library. Come hungry :)');
+        $chat->send($group, $travellers[6], 'Hi all! We are bringing our daughter (7). Is the walk OK for a child?');
+        $chat->send($group, $milica, 'Yes – it is flat and short, and there is ice cream at the end.');
+        $chat->send($group, $travellers[7], 'Great, see you tomorrow!');
+
+        // Before a booking exists, contact details are removed from the message.
+        $demo = User::where('email', 'tourist@example.com')->firstOrFail();
+        $question = $chat->startAsTourist($demo, $this->guides['Jovana Nikolić'], $cellar);
+        $chat->send($question, $demo, 'Hi Jovana, can you do the cellar dinner for 5 adults on a Friday evening? You can call me on +381 64 123 4567.');
+        $chat->send($question, $this->guides['Jovana Nikolić'], 'Hello! Yes, Fridays work. Please book through the tour page and we fix the menu here in the chat.');
     }
 
     /** Walk one booking through its life while the clock is set to the past. */

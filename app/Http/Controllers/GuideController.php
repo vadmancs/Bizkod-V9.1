@@ -14,11 +14,11 @@ class GuideController extends Controller
     {
         abort_unless($this->visible($request, $guide), 404);
 
-        $guide->load(['guideProfile.city.country', 'badges.agency', 'verification']);
+        $guide->load(['guideProfile.city.region', 'badges.agency', 'verification']);
 
         return view('guides.show', [
             'guide' => $guide,
-            'tours' => $guide->tours()->published()->with(['tags', 'city.country', 'guide.badges'])->get(),
+            'tours' => $guide->tours()->published()->with(['tags', 'city.region', 'guide.badges', 'stops'])->withCount('reviews')->withAvg('reviews', 'rating')->get(),
             'cancellations' => $guide->recentGuideCancellations(),
             'reviews' => $guide->reviewsReceived()->with(['tourist', 'tour'])->limit(8)->get(),
         ]);

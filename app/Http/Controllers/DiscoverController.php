@@ -6,8 +6,8 @@ use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
 use App\Http\Requests\DiscoverRequest;
 use App\Models\City;
-use App\Models\Country;
 use App\Models\PointOfInterest;
+use App\Models\Region;
 use App\Models\Tag;
 use App\Models\Tour;
 use App\Models\User;
@@ -34,11 +34,12 @@ class DiscoverController extends Controller
 
         // Rank everything that matches (hundreds of rows at most), then cut into pages.
         $tours = $recommendations->rank($user, Tour::published()->filter($filters)
-            ->with(['tags', 'city.country', 'guide.guideProfile', 'guide.badges', 'stops'])
+            ->with(['tags', 'city.region', 'guide.guideProfile', 'guide.badges', 'stops'])
+            ->withCount('reviews')->withAvg('reviews', 'rating')
             ->limit(self::MAX_RESULTS)->get());
 
         $places = $recommendations->rank($user, PointOfInterest::filter($filters)
-            ->with(['tags', 'city.country'])
+            ->with(['tags', 'city.region'])
             ->limit(self::MAX_RESULTS)->get());
 
         $guides = $this->guides($filters);
@@ -50,7 +51,7 @@ class DiscoverController extends Controller
             'places' => $this->paginate($places, $request),
             'guides' => $this->paginate($guides, $request),
             'markers' => $this->markers($show, $tours, $places, $guides),
-            'countries' => Country::with('cities')->orderBy('name')->get(),
+            'regions' => Region::with('cities')->orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
             'personalised' => (bool) $user?->personalization_consent,
             'hasTaste' => (bool) $user?->tagScores()->exists(),
@@ -70,7 +71,7 @@ class DiscoverController extends Controller
             ->whereHas('verification', fn (Builder $q) => $q->where('status', VerificationStatus::Verified))
             ->whereHas('guideProfile', fn (Builder $q) => $q
                 ->when($filters['cities'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('city_id', $ids))
-                ->when($filters['countries'] ?? null, fn (Builder $q, array $ids) => $q->whereHas('city', fn (Builder $q) => $q->whereIn('country_id', $ids)))
+                ->when($filters['regions'] ?? null, fn (Builder $q, array $ids) => $q->whereHas('city', fn (Builder $q) => $q->whereIn('region_id', $ids)))
                 ->when($filters['language'] ?? null, fn (Builder $q, string $lang) => $q->whereJsonContains('languages', $lang))
             )
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $q->where(fn (Builder $q) => $q
@@ -78,7 +79,7 @@ class DiscoverController extends Controller
                 ->orWhereHas('guideProfile', fn (Builder $q) => $q->where('headline', 'like', "%{$term}%"))
             ))
             ->when($filters['verified'] ?? false, fn (Builder $q) => $q->whereHas('badges'))
-            ->with(['guideProfile.city.country', 'badges.agency'])
+            ->with(['guideProfile.city.region', 'badges.agency'])
             ->withCount(['tours' => fn (Builder $q) => $q->published()])
             ->limit(self::MAX_RESULTS)
             ->get()
@@ -89,11 +90,11 @@ class DiscoverController extends Controller
     /**
      * The cities with the most published tours, for the slider at the top of the page.
      *
-     * @return list<array{name: string, country: string, tours: int, photo: string, url: string}>
+     * @return list<array{name: string, region: string, tours: int, photo: string, url: string}>
      */
     private function destinations(): array
     {
-        return City::with('country')
+        return City::with('region')
             ->withCount(['tours' => fn (Builder $q) => $q->published()])
             ->orderByDesc('tours_count')
             ->orderBy('name')
@@ -101,7 +102,8 @@ class DiscoverController extends Controller
             ->get()
             ->map(fn (City $city) => [
                 'name' => $city->name,
-                'country' => $city->country->name,
+                // Above the big town name: its region (for Belgrade, which is its own region, the country).
+                'region' => $city->region->name === $city->name ? 'Serbia' : $city->region->name,
                 'tours' => $city->tours_count,
                 'photo' => $city->photoUrl(),
                 'url' => route('discover', ['cities' => [$city->id]]).'#explore',

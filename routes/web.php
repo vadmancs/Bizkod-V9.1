@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Agency;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\CreditsController;
 use App\Http\Controllers\DiscoverController;
 use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\Guide;
@@ -29,6 +31,7 @@ Route::get('/tours/{tour}', [TourController::class, 'show'])->name('tours.show')
 Route::get('/guides/{guide}', [GuideController::class, 'show'])->name('guides.show');
 Route::get('/guides/{guide}/photo', [GuideController::class, 'photo'])->name('guides.photo');
 Route::view('/terms', 'terms')->name('terms');
+Route::get('/credits', CreditsController::class)->name('credits');
 Route::get('/places/{place}', [PlaceController::class, 'show'])->name('places.show');
 
 // ── Any signed-in user ──────────────────────────────────────────────────
@@ -43,6 +46,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/swipe', [SwipeController::class, 'index'])->name('swipe.index');
     Route::get('/swipe/cards', [SwipeController::class, 'cards'])->name('swipe.cards')->middleware('throttle:swipe');
     Route::post('/swipe', [SwipeController::class, 'store'])->name('swipe.store')->middleware('throttle:swipe');
+
+    // Chat: private (tourist + guide) and one group chat per date of a group tour.
+    Route::controller(ChatController::class)->name('chats.')->group(function () {
+        Route::get('/chats', 'index')->name('index');
+        Route::get('/chats/{conversation}', 'show')->name('show');
+        Route::get('/chats/{conversation}/messages', 'poll')->name('poll');
+        Route::post('/chats/{conversation}/messages', 'send')->name('send')->middleware('throttle:chat');
+        Route::post('/bookings/{booking}/chat', 'forBooking')->name('booking');
+        Route::post('/bookings/{booking}/group-chat', 'group')->name('group');
+    });
 
     // In-app copy of every e-mail and SMS sent to this account.
     Route::get('/messages', MessageController::class)->name('messages');
@@ -79,6 +92,9 @@ Route::middleware(['auth', 'role:tourist'])->group(function () {
         Route::post('/accept-offer', 'acceptOffer')->name('accept-offer');
     });
 
+    // Ask a guide a question before booking.
+    Route::post('/guides/{guide}/chat', [ChatController::class, 'start'])->name('chats.start')->middleware('throttle:sensitive');
+
     // After the tour: a verified review, or a report about the guide.
     Route::post('/bookings/{booking}/review', [FeedbackController::class, 'review'])->name('bookings.review')->middleware('throttle:sensitive');
     Route::post('/bookings/{booking}/report', [FeedbackController::class, 'report'])->name('bookings.report')->middleware('throttle:sensitive');
@@ -103,6 +119,10 @@ Route::middleware(['auth', 'role:guide'])->prefix('guide')->name('guide.')->grou
         Route::put('/calendar/hours', [Guide\CalendarController::class, 'hours'])->name('calendar.hours');
         Route::post('/calendar/days-off', [Guide\CalendarController::class, 'dayOff'])->name('calendar.days-off.store');
         Route::delete('/calendar/days-off/{dayOff}', [Guide\CalendarController::class, 'removeDayOff'])->name('calendar.days-off.destroy');
+
+        Route::get('/calendar/print', [Guide\CalendarController::class, 'print'])->name('calendar.print');
+        Route::get('/reviews', [Guide\ReviewController::class, 'index'])->name('reviews.index');
+        Route::put('/reviews/{review}', [Guide\ReviewController::class, 'reply'])->name('reviews.reply')->middleware('throttle:sensitive');
 
         Route::get('/payout', [Guide\PayoutController::class, 'edit'])->name('payout.edit');
         Route::put('/payout', [Guide\PayoutController::class, 'update'])->name('payout.update')->middleware('throttle:sensitive');

@@ -17,6 +17,10 @@ BizKod 9.1 hackathon project (12 hours, 3 developers). Read `PLAN.md` for scope 
 - E-mails and SMS go through `App\Services\Outbox` (kept in-app under "Messages").
 - Design: dark theme from the `design` branch. Use the colour names `night`, `panel`, `raised`, `line`, `paper`, `mist`, `sun` and the classes in `resources/css/app.css` (`card`, `btn`, `chip`, `link`, `notice`…). Do not use `stone-*` / `teal-*` / `bg-white`.
 - Do not reuse a model's cached relation to decide permissions after it may have changed in another request; read it fresh (`->verification()->first()`).
+- The platform is for Serbia only: regions → towns → places (`database/seeders/data/serbia.php`). There is no country level.
+- Chat goes through `ChatService` (membership, contact filter, unread counts). A group chat has no member list: membership is "has a booking on that date". Never show e-mail addresses in a chat.
+- A guide's stars are calculated from review rows by `ReviewService::refresh()`; never write `rating_avg` by hand.
+- Photos: only free-licence pictures fetched by `tools/fetch-photos.php`, each with an entry in `resources/data/photo-credits.json` (shown on `/credits`). Do not add pictures without a credit entry.
 - Demo data only: invented people, `@example.com` e-mails. Do not add real personal data.
 - Write comments and UI text in plain English; teammates are non-native readers.
 - Pages use the full window width (no `max-w-*` wrapper on `<main>`); use grids with more columns on wide screens.

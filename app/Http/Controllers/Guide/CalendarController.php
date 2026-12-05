@@ -44,6 +44,19 @@ class CalendarController extends Controller
         ]);
     }
 
+    /** A plain, printer-friendly sheet of one day: route, times and a guest list with boxes to tick. */
+    public function print(Request $request, DayPlan $plan): View
+    {
+        $data = $request->validate(['day' => ['nullable', 'date_format:Y-m-d']]);
+        $day = isset($data['day']) ? Carbon::createFromFormat('Y-m-d', $data['day'])->startOfDay() : today();
+
+        return view('guide.day-sheet', [
+            'guide' => $request->user(),
+            'day' => $day,
+            'runs' => $plan->runs($request->user(), $day)->filter(fn (array $run) => $run['state'] !== 'empty')->values(),
+        ]);
+    }
+
     /** Weekly working hours. Private tours can only be booked inside them. */
     public function hours(Request $request): RedirectResponse
     {

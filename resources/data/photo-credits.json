@@ -1,0 +1,1202 @@
+{
+    "images/destinations/bac.jpg": {
+        "name": "Bač",
+        "author": "Pudelek (Marcin Szala)",
+        "license": "CC BY-SA 3.0 rs",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/rs/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Ba%C4%8D_fortress_(Ba%C4%8Dka_tvr%C4%91ava).JPG",
+        "file": "Bač fortress (Bačka tvrđava).JPG"
+    },
+    "images/destinations/bajina-basta.jpg": {
+        "name": "Bajina Bašta",
+        "author": "Nešo Marić, permission accordée à en:User:Ijelisavcic",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Bajina_Ba%C5%A1ta_en_hiver.jpg",
+        "file": "Bajina Bašta en hiver.jpg"
+    },
+    "images/destinations/belgrade.jpg": {
+        "name": "Belgrade",
+        "author": "ZlatanJovanovic",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Panorama_Belgrad.jpg",
+        "file": "Panorama Belgrad.jpg"
+    },
+    "images/destinations/cacak.jpg": {
+        "name": "Čačak",
+        "author": "MOMAR032",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cacak.jpg",
+        "file": "Cacak.jpg"
+    },
+    "images/destinations/despotovac.jpg": {
+        "name": "Despotovac",
+        "author": "Petar Milošević",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Crkva_u_Despotovcu.JPG",
+        "file": "Crkva u Despotovcu.JPG"
+    },
+    "images/destinations/donji-milanovac.jpg": {
+        "name": "Donji Milanovac",
+        "author": "Mazbln",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Donji_Milanovac.JPG",
+        "file": "Donji Milanovac.JPG"
+    },
+    "images/destinations/golubac.jpg": {
+        "name": "Golubac",
+        "author": "Denis Barthel",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Golubac.JPG",
+        "file": "Golubac.JPG"
+    },
+    "images/destinations/kikinda.jpg": {
+        "name": "Kikinda",
+        "author": "Karolina Đukić",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zgrada_Skup%C5%A1tine_op%C5%A1tine_Kikinda_2.jpg",
+        "file": "Zgrada Skupštine opštine Kikinda 2.jpg"
+    },
+    "images/destinations/kragujevac.jpg": {
+        "name": "Kragujevac",
+        "author": "Струјајое",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:View_on_the_city_of_Kragujevac.jpg",
+        "file": "View on the city of Kragujevac.jpg"
+    },
+    "images/destinations/kraljevo.jpg": {
+        "name": "Kraljevo",
+        "author": "Srđan Vulović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zgrada-O%C5%A0-IV-kraljeva%C4%8Dki-bataljon_04.jpg",
+        "file": "Zgrada-OŠ-IV-kraljevački-bataljon 04.jpg"
+    },
+    "images/destinations/krusevac.jpg": {
+        "name": "Kruševac",
+        "author": "Falk2",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:J26_133_Bf_Kru%C5%A1evac,_62_088.jpg",
+        "file": "J26 133 Bf Kruševac, 62 088.jpg"
+    },
+    "images/destinations/kursumlija.jpg": {
+        "name": "Kuršumlija",
+        "author": "Katarina Z",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kur%C5%A1umlija_003.jpg",
+        "file": "Kuršumlija 003.jpg"
+    },
+    "images/destinations/leskovac.jpg": {
+        "name": "Leskovac",
+        "author": "Almarqmod",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:LESKOVAC_SIROKA_CARSIJA.jpg",
+        "file": "LESKOVAC SIROKA CARSIJA.jpg"
+    },
+    "images/destinations/loznica.jpg": {
+        "name": "Loznica",
+        "author": "Franc Solina",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:River_Loznica.jpg",
+        "file": "River Loznica.jpg"
+    },
+    "images/destinations/mokra-gora.jpg": {
+        "name": "Mokra Gora",
+        "author": "Herbert Ortner, Vienna, Austria",
+        "license": "CC BY 2.5",
+        "license_url": "https://creativecommons.org/licenses/by/2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:JZ-83-173_mokragora2.jpg",
+        "file": "JZ-83-173 mokragora2.jpg"
+    },
+    "images/destinations/negotin.jpg": {
+        "name": "Negotin",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wiki.%C4%90erdap_II_Muzej_Veljka_Petrovi%C4%87a_(Negotin)_832.jpg",
+        "file": "Wiki.Đerdap II Muzej Veljka Petrovića (Negotin) 832.jpg"
+    },
+    "images/destinations/nis.jpg": {
+        "name": "Niš",
+        "author": "Manojlovic80",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9D%D0%B8%D1%88_34.JPG",
+        "file": "Ниш 34.JPG"
+    },
+    "images/destinations/nova-varos.jpg": {
+        "name": "Nova Varoš",
+        "author": "Unknown authorUnknown author",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Panorama_naselja_Kokin_Brod_u_Novoj_Varo%C5%A1i.jpg",
+        "file": "Panorama naselja Kokin Brod u Novoj Varoši.jpg"
+    },
+    "images/destinations/novi-pazar.jpg": {
+        "name": "Novi Pazar",
+        "author": "Diego Delso",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Iglesia_de_San_Pedro,_Novi_Pazar,_Serbia,_2014-04-15,_DD_07.JPG",
+        "file": "Iglesia de San Pedro, Novi Pazar, Serbia, 2014-04-15, DD 07.JPG"
+    },
+    "images/destinations/novi-sad.jpg": {
+        "name": "Novi Sad",
+        "author": "Bybbisch94, Christian Gebhardt",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:20230429.Ansichten_in_Novi_Sad.-039.jpg",
+        "file": "20230429.Ansichten in Novi Sad.-039.jpg"
+    },
+    "images/destinations/pancevo.jpg": {
+        "name": "Pančevo",
+        "author": "Vacant0",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zgrada_magistrata_u_Pan%C4%8Devu,_Jun_2021,_1.jpg",
+        "file": "Zgrada magistrata u Pančevu, Jun 2021, 1.jpg"
+    },
+    "images/destinations/pirot.jpg": {
+        "name": "Pirot",
+        "author": "IvanaMadzarevic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pirot_fortress,_Serbia_11.jpg",
+        "file": "Pirot fortress, Serbia 11.jpg"
+    },
+    "images/destinations/smederevo.jpg": {
+        "name": "Smederevo",
+        "author": "Sstruja",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A6%D1%80%D0%BA%D0%B2%D0%B0_%D0%A1%D0%B2._%D0%93%D0%B5%D0%BE%D1%80%D0%B3%D0%B8%D1%98%D0%B0_%D1%83_%D0%A1%D0%BC%D0%B5%D0%B4%D0%B5%D1%80%D0%B5%D0%B2%D1%83_3.jpg",
+        "file": "Црква Св. Георгија у Смедереву 3.jpg"
+    },
+    "images/destinations/sokobanja.jpg": {
+        "name": "Sokobanja",
+        "author": "Unknown author (see the source page)",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Sokobanja_view.JPG",
+        "file": "Sokobanja view.JPG"
+    },
+    "images/destinations/sombor.jpg": {
+        "name": "Sombor",
+        "author": "Vkuncak",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sombor-Zupanija-20160404.jpg",
+        "file": "Sombor-Zupanija-20160404.jpg"
+    },
+    "images/destinations/sremska-mitrovica.jpg": {
+        "name": "Sremska Mitrovica",
+        "author": "Original uploader was sr:Корисник:Ant83 at sr.wikipedia",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:The_view_to_New_Orthodox_Church_and_neighborhood.jpg",
+        "file": "The view to New Orthodox Church and neighborhood.jpg"
+    },
+    "images/destinations/sremski-karlovci.jpg": {
+        "name": "Sremski Karlovci",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vidikovac_Sremski_Karlovci_8295_10.jpg",
+        "file": "Vidikovac Sremski Karlovci 8295 10.jpg"
+    },
+    "images/destinations/subotica.jpg": {
+        "name": "Subotica",
+        "author": "This image was made by Sadko. Please credit this with: \"Sadko, Wikipedia\" in the immediate...",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:View_of_Subotica_(2024).jpg",
+        "file": "View of Subotica (2024).jpg"
+    },
+    "images/destinations/topola.jpg": {
+        "name": "Topola",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wiki_%C5%A0umadija_V_Buildings_in_Topola_365.jpg",
+        "file": "Wiki Šumadija V Buildings in Topola 365.jpg"
+    },
+    "images/destinations/uzice.jpg": {
+        "name": "Užice",
+        "author": "Unknown author (see the source page)",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Uzice_pan.jpg",
+        "file": "Uzice pan.jpg"
+    },
+    "images/destinations/valjevo.jpg": {
+        "name": "Valjevo",
+        "author": "Pavle Marjanović",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Stara_%C4%8Dar%C5%A1ija_Te%C5%A1njar,_hotel_Grand.jpg",
+        "file": "Stara čaršija Tešnjar, hotel Grand.jpg"
+    },
+    "images/destinations/vranje.jpg": {
+        "name": "Vranje",
+        "author": "Чигот",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kralj_Stefan_Prvoven%C4%8Dani_street,_Vranje,_Srbija_(3).jpg",
+        "file": "Kralj Stefan Prvovenčani street, Vranje, Srbija (3).jpg"
+    },
+    "images/destinations/vrnjacka-banja.jpg": {
+        "name": "Vrnjačka Banja",
+        "author": "Katarina Z",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vrnja%C4%8Dka_Banja,_centar_005.jpg",
+        "file": "Vrnjačka Banja, centar 005.jpg"
+    },
+    "images/destinations/vrsac.jpg": {
+        "name": "Vršac",
+        "author": "Sara Tanasković",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gradska_ku%C4%87a_u_Vr%C5%A1cu.JPG",
+        "file": "Gradska kuća u Vršcu.JPG"
+    },
+    "images/destinations/zajecar.jpg": {
+        "name": "Zaječar",
+        "author": "Unknown authorUnknown author",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zgrada_Skup%C5%A1tine_Op%C5%A1tine_Zaje%C4%8Dar.jpg",
+        "file": "Zgrada Skupštine Opštine Zaječar.jpg"
+    },
+    "images/destinations/zlatibor.jpg": {
+        "name": "Zlatibor",
+        "author": "Ivanbuki",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pejzaz_ribnickog_jezera.jpg",
+        "file": "Pejzaz ribnickog jezera.jpg"
+    },
+    "images/destinations/zrenjanin.jpg": {
+        "name": "Zrenjanin",
+        "author": "Alexzr88",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C5%BDupanijska_palata_u_Zrenjaninu.jpg",
+        "file": "Županijska palata u Zrenjaninu.jpg"
+    },
+    "images/places/ada-ciganlija.jpg": {
+        "name": "Ada Ciganlija",
+        "author": "Andrija12345678",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B2%D1%98%D0%B5%D1%82%D0%BB%D0%BE%D0%BF%D0%B8%D1%81_%D0%90%D0%B4%D0%B5_%D0%A1%D0%B8%D0%BD%D0%B3%D0%B0%D0%BB%D0%B8%D1%98%D0%B5_%D1%83_%D0%91%D0%B8%D0%BE%D0%B3%D1%80%D0%B0%D0%B4%D1%83.jpg",
+        "file": "Свјетлопис Аде Сингалије у Биограду.jpg"
+    },
+    "images/places/avala-tower.jpg": {
+        "name": "Avala Tower",
+        "author": "Julian Nyča",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Avala_Tower_Construction_5.JPG",
+        "file": "Avala Tower Construction 5.JPG"
+    },
+    "images/places/bac-fortress.jpg": {
+        "name": "Bač Fortress",
+        "author": "Pudelek (Marcin Szala)",
+        "license": "CC BY-SA 3.0 rs",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/rs/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Ba%C4%8D_fortress_(Ba%C4%8Dka_tvr%C4%91ava).JPG",
+        "file": "Bač fortress (Bačka tvrđava).JPG"
+    },
+    "images/places/banja-koviljaca-spa-park.jpg": {
+        "name": "Banja Koviljača Spa Park",
+        "author": "Rasevic",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Fountain_in_Banja_Koviljaca.JPG",
+        "file": "Fountain in Banja Koviljaca.JPG"
+    },
+    "images/places/belimarkovic-mansion.jpg": {
+        "name": "Belimarković Mansion",
+        "author": "Katarina Z",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zamak_Belimarkovi%C4%87,_Vrnja%C4%8Dka_Banja_001.jpg",
+        "file": "Zamak Belimarković, Vrnjačka Banja 001.jpg"
+    },
+    "images/places/bishops-palace.jpg": {
+        "name": "Bishop's Palace",
+        "author": "László Székely",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vr%C5%A1ac,_Vladi%C4%8Danski_dvor.jpg",
+        "file": "Vršac, Vladičanski dvor.jpg"
+    },
+    "images/places/bodani-monastery.jpg": {
+        "name": "Bođani Monastery",
+        "author": "No machine-readable author provided. Sors bona assumed (based on copyright claims).",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Bo%C4%91ani_monastery,_Serbia_02.jpg",
+        "file": "Bođani monastery, Serbia 02.jpg"
+    },
+    "images/places/brankovina.jpg": {
+        "name": "Brankovina",
+        "author": "Novosivacki",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%91%D0%A0%D0%90%D0%9D%D0%9A%D0%9E%D0%92%D0%98%D0%9D%D0%90,%D0%92%D0%90%D0%89%D0%95%D0%92%D0%9E,%D0%A1%D0%A0%D0%91%D0%98%D0%88%D0%90.,,,.jpg",
+        "file": "БРАНКОВИНА,ВАЉЕВО,СРБИЈА.,,,.jpg"
+    },
+    "images/places/bridge-of-love.jpg": {
+        "name": "Bridge of Love",
+        "author": "This image was made by White Writer. Please credit this with : \"White Writer, Wikipedia\" i...",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Most_Ljubavi,_Vrnja%C4%8Dka_Banja,_Serbia._Railing.JPG",
+        "file": "Most Ljubavi, Vrnjačka Banja, Serbia. Railing.JPG"
+    },
+    "images/places/carska-bara-nature-reserve.jpg": {
+        "name": "Carska Bara Nature Reserve",
+        "author": "Faith Photography",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Carska_bara,_Serbia.jpg",
+        "file": "Carska bara, Serbia.jpg"
+    },
+    "images/places/chinese-quarter-creative-district.jpg": {
+        "name": "Chinese Quarter Creative District",
+        "author": "MikyM",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mural_Zdravka_Tolimira_-_Novi_Sad_04.jpg",
+        "file": "Mural Zdravka Tolimira - Novi Sad 04.jpg"
+    },
+    "images/places/church-of-saint-sava.jpg": {
+        "name": "Church of Saint Sava",
+        "author": "Npps90",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Hram_svetog_save_beograd_0005_(edited).jpg",
+        "file": "Hram svetog save beograd 0005 (edited).jpg"
+    },
+    "images/places/davolja-varos.jpg": {
+        "name": "Đavolja Varoš",
+        "author": "Dimo Dimov",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C4%90avolja_Varo%C5%A1.jpg",
+        "file": "Đavolja Varoš.jpg"
+    },
+    "images/places/deliblato-sands.jpg": {
+        "name": "Deliblato Sands",
+        "author": "Jelena Kostic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Deliblato_Sands_View.jpg",
+        "file": "Deliblato Sands View.jpg"
+    },
+    "images/places/derdap-national-park-trails.jpg": {
+        "name": "Đerdap National Park Trails",
+        "author": "Milan Paunović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Veliki_Kazan.jpg",
+        "file": "Veliki Kazan.jpg"
+    },
+    "images/places/drina-river-house.jpg": {
+        "name": "Drina River House",
+        "author": "Rasevic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:House_on_the_rock.jpg",
+        "file": "House on the rock.jpg"
+    },
+    "images/places/drvengrad.jpg": {
+        "name": "Drvengrad",
+        "author": "This image was made by White Writer. Please credit this with : \"White Writer, Wikipedia\" i...",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Drvengrad.jpg",
+        "file": "Drvengrad.jpg"
+    },
+    "images/places/dunavska-street-old-town.jpg": {
+        "name": "Dunavska Street & Old Town",
+        "author": "Tournasol7",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Dunavska_1_in_Novi_Sad_(1).jpg",
+        "file": "Dunavska 1 in Novi Sad (1).jpg"
+    },
+    "images/places/durdevi-stupovi.jpg": {
+        "name": "Đurđevi Stupovi",
+        "author": "Pudelek",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C4%90ur%C4%91evi_stupovi,_Berane,_MNE.jpg",
+        "file": "Đurđevi stupovi, Berane, MNE.jpg"
+    },
+    "images/places/felix-romuliana.jpg": {
+        "name": "Felix Romuliana",
+        "author": "Unknown authorUnknown author",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Romuliana,_from_air.jpg",
+        "file": "Romuliana, from air.jpg"
+    },
+    "images/places/fish-market-riblja-pijaca.jpg": {
+        "name": "Fish Market (Riblja pijaca)",
+        "author": "Jorge Franganillo",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Novi_Sad_Futo%C5%A1ka_pijaca_(55646549625).jpg",
+        "file": "Novi Sad Futoška pijaca (55646549625).jpg"
+    },
+    "images/places/franciscan-monastery-of-bac.jpg": {
+        "name": "Franciscan Monastery of Bač",
+        "author": "Marković Nedeljko",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:SK_1014_-_D80_DSC_7299_-_Franjeva%C4%8Dki_samostan_i_SPC_u_Ba%C4%8Du.jpg",
+        "file": "SK 1014 - D80 DSC 7299 - Franjevački samostan i SPC u Baču.jpg"
+    },
+    "images/places/fruska-gora-national-park.jpg": {
+        "name": "Fruška Gora National Park",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Fru%C5%A1ka_gora,_panorama_04.jpg",
+        "file": "Fruška gora, panorama 04.jpg"
+    },
+    "images/places/gallery-of-matica-srpska.jpg": {
+        "name": "Gallery of Matica Srpska",
+        "author": "This image was made by Sadko. Please credit this with: \"Sadko, Wikipedia\" in the immediate...",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gallery_of_Matica_Srpska_building.jpg",
+        "file": "Gallery of Matica Srpska building.jpg"
+    },
+    "images/places/gold-gondola.jpg": {
+        "name": "Gold Gondola",
+        "author": "Pears34love",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zlatibor_gondola_tornik.jpg",
+        "file": "Zlatibor gondola tornik.jpg"
+    },
+    "images/places/golubac-fortress.jpg": {
+        "name": "Golubac Fortress",
+        "author": "Ynhockey",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Golubac_Fortress_01.jpg",
+        "file": "Golubac Fortress 01.jpg"
+    },
+    "images/places/gostilje-waterfall.jpg": {
+        "name": "Gostilje Waterfall",
+        "author": "Damir Simović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zaledjeni_vodopad_Gostilje,_Zlatibor.jpg",
+        "file": "Zaledjeni vodopad Gostilje, Zlatibor.jpg"
+    },
+    "images/places/gradac-river-gorge.jpg": {
+        "name": "Gradac River Gorge",
+        "author": "Miljan Simonović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Reka_Gradac,_Valjevo_06.jpg",
+        "file": "Reka Gradac, Valjevo 06.jpg"
+    },
+    "images/places/great-backa-canal.jpg": {
+        "name": "Great Bačka Canal",
+        "author": "Original uploader was sr:Корисник:Senka at sr.wikipedia",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Srbobran_008.jpg",
+        "file": "Srbobran 008.jpg"
+    },
+    "images/places/griffon-vulture-watch.jpg": {
+        "name": "Griffon Vulture Watch",
+        "author": "Pierre Dalous",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gyps_fulvus_in_flight_-_Spain.jpg",
+        "file": "Gyps fulvus in flight - Spain.jpg"
+    },
+    "images/places/guca-trumpet-town.jpg": {
+        "name": "Guča Trumpet Town",
+        "author": "svickova",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Gucastatue.JPG",
+        "file": "Gucastatue.JPG"
+    },
+    "images/places/honey-gingerbread-workshop.jpg": {
+        "name": "Honey & Gingerbread Workshop",
+        "author": "Seanpu1",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Licitars2.jpg",
+        "file": "Licitars2.jpg"
+    },
+    "images/places/iron-gates-gorge-viewpoint.jpg": {
+        "name": "Iron Gates Gorge Viewpoint",
+        "author": "Cornelius Bechtler",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Danube_near_Iron_Gate_2006.JPG",
+        "file": "Danube near Iron Gate 2006.JPG"
+    },
+    "images/places/justiniana-prima.jpg": {
+        "name": "Justiniana Prima",
+        "author": "Maja1407",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Justiniana_Prima_-_Cari%C4%8Din_grad.jpg",
+        "file": "Justiniana Prima - Caričin grad.jpg"
+    },
+    "images/places/kadinjaca-memorial.jpg": {
+        "name": "Kadinjača Memorial",
+        "author": "This image was made by White Writer. Please credit this with : \"White Writer, Wikipedia\" i...",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kadinja%C4%8Da_Memorial_Complex,_U%C5%BEice,_Serbia._Statues_on_the_side.JPG",
+        "file": "Kadinjača Memorial Complex, Užice, Serbia. Statues on the side.JPG"
+    },
+    "images/places/kalemegdan-fortress.jpg": {
+        "name": "Kalemegdan Fortress",
+        "author": "Oliver Bunic",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:P037152-661920_-_Belgrade_fortress_stand_at_the_downtown_of_Belgrade.jpg",
+        "file": "P037152-661920 - Belgrade fortress stand at the downtown of Belgrade.jpg"
+    },
+    "images/places/karadordes-town.jpg": {
+        "name": "Karađorđe's Town",
+        "author": "Fortunato32",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kara%C4%91or%C4%91ev_grad,_Topola_-_panoramio_(3).jpg",
+        "file": "Karađorđev grad, Topola - panoramio (3).jpg"
+    },
+    "images/places/karlovci-wine-cellars.jpg": {
+        "name": "Karlovci Wine Cellars",
+        "author": "Djuka137",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Muzej_p%C4%8Delarstva_u_Sremskim_Karlovcima_21.jpg",
+        "file": "Muzej pčelarstva u Sremskim Karlovcima 21.jpg"
+    },
+    "images/places/kazandzijsko-sokace.jpg": {
+        "name": "Kazandžijsko Sokače",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wiki.Ni%C5%A1_foto_Kopitareva_Street237.jpg",
+        "file": "Wiki.Niš foto Kopitareva Street237.jpg"
+    },
+    "images/places/kikinda-main-square-pumpkin-days.jpg": {
+        "name": "Kikinda Main Square & Pumpkin Days",
+        "author": "Nikolina Šepić",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Centar_za_likovnu_i_primenjenu_umetnost_Terra_06.jpg",
+        "file": "Centar za likovnu i primenjenu umetnost Terra 06.jpg"
+    },
+    "images/places/kings-winery.jpg": {
+        "name": "King's Winery",
+        "author": "Zlatomir Bacic (Back…",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Oplenac,_2013-10-12_-_panoramio_(1).jpg",
+        "file": "Oplenac, 2013-10-12 - panoramio (1).jpg"
+    },
+    "images/places/lake-palic.jpg": {
+        "name": "Lake Palić",
+        "author": "Dcabrilo",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Palic_lake_view.jpg",
+        "file": "Palic lake view.jpg"
+    },
+    "images/places/lazarica-church.jpg": {
+        "name": "Lazarica Church",
+        "author": "Bale Balence",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Lazarica_unutra%C5%A1njost_9.JPG",
+        "file": "Lazarica unutrašnjost 9.JPG"
+    },
+    "images/places/lepenski-vir.jpg": {
+        "name": "Lepenski Vir",
+        "author": "Myself",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Lepenski_Vir_(2).JPG",
+        "file": "Lepenski Vir (2).JPG"
+    },
+    "images/places/leskovac-grill-street.jpg": {
+        "name": "Leskovac Grill Street",
+        "author": "Biso",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pleskavitsa.JPG",
+        "file": "Pleskavitsa.JPG"
+    },
+    "images/places/lisine-waterfall.jpg": {
+        "name": "Lisine Waterfall",
+        "author": "Djina",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Veliki_Buk,_vodopad,_Hidrokompleks_Lisine,_01.JPG",
+        "file": "Veliki Buk, vodopad, Hidrokompleks Lisine, 01.JPG"
+    },
+    "images/places/lukovska-banja-hot-springs.jpg": {
+        "name": "Lukovska Banja Hot Springs",
+        "author": "Ant83 at Serbian Wikipedia",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9B%D1%83%D0%BA%D0%BE%D0%B2%D0%BE-%D0%B1%D0%B0%D1%9A%D0%B0_-_Lukovo-banja.JPG",
+        "file": "Луково-бања - Lukovo-banja.JPG"
+    },
+    "images/places/maglic-fortress.jpg": {
+        "name": "Maglič Fortress",
+        "author": "Okremen",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:HPIM6981.JPG",
+        "file": "HPIM6981.JPG"
+    },
+    "images/places/manasija-monastery.jpg": {
+        "name": "Manasija Monastery",
+        "author": "Ivanbuki",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:DJI_0259-12.jpg",
+        "file": "DJI 0259-12.jpg"
+    },
+    "images/places/markovo-kale.jpg": {
+        "name": "Markovo Kale",
+        "author": "Чигот",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Eastern_wall_of_fortress_Markovo_Kale,_Vranje,_Srbija_(2).jpg",
+        "file": "Eastern wall of fortress Markovo Kale, Vranje, Srbija (2).jpg"
+    },
+    "images/places/mediana-roman-villa.jpg": {
+        "name": "Mediana Roman Villa",
+        "author": "Pudelek (Marcin Szala)",
+        "license": "CC BY-SA 3.0 rs",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/rs/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Mediana,_Ni%C5%A1_(Medijana).JPG",
+        "file": "Mediana, Niš (Medijana).JPG"
+    },
+    "images/places/mokranjac-house.jpg": {
+        "name": "Mokranjac House",
+        "author": "Gafce",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mokranj%C4%8Deva_ku%C4%87a.JPG",
+        "file": "Mokranjčeva kuća.JPG"
+    },
+    "images/places/monasteries-of-ovcar-kablar.jpg": {
+        "name": "Monasteries of Ovčar-Kablar",
+        "author": "Manedj",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Manastir_Blagove%C5%A1tenje_3.jpg",
+        "file": "Manastir Blagoveštenje 3.jpg"
+    },
+    "images/places/mountain-farms-of-mokra-gora.jpg": {
+        "name": "Mountain Farms of Mokra Gora",
+        "author": "J3ssica Dav",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mokra_gora_park_prirode_13.jpg",
+        "file": "Mokra gora park prirode 13.jpg"
+    },
+    "images/places/national-museum-of-zajecar.jpg": {
+        "name": "National Museum of Zaječar",
+        "author": "Mazbln",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zajecar_Narodni_muzej.JPG",
+        "file": "Zajecar Narodni muzej.JPG"
+    },
+    "images/places/nikola-tesla-museum.jpg": {
+        "name": "Nikola Tesla Museum",
+        "author": "Dungodung",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gen%C4%8Di%C4%87eva_ku%C4%87a_6.jpg",
+        "file": "Genčićeva kuća 6.jpg"
+    },
+    "images/places/nis-burek-bakeries.jpg": {
+        "name": "Niš Burek Bakeries",
+        "author": "E4024",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Various_b%C3%B6reks_in_Turkey.jpg",
+        "file": "Various böreks in Turkey.jpg"
+    },
+    "images/places/nis-fortress.jpg": {
+        "name": "Niš Fortress",
+        "author": "J tomic m",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pogled_na_glavnu_ulaz_u_Ni%C5%A1ku_tvr%C4%91avu_sa_keja_Ni%C5%A1ave.JPG",
+        "file": "Pogled na glavnu ulaz u Nišku tvrđavu sa keja Nišave.JPG"
+    },
+    "images/places/old-bazaar-altun-alem-mosque.jpg": {
+        "name": "Old Bazaar & Altun-Alem Mosque",
+        "author": "Miomir Magdevski",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Novopazarska_Stara_%C4%8Dar%C5%A1ija_03.jpg",
+        "file": "Novopazarska Stara čaršija 03.jpg"
+    },
+    "images/places/old-brewery-quarter.jpg": {
+        "name": "Old Brewery Quarter",
+        "author": "I would appreciate being notified if you use my work outside Wikimedia. More of my work ca...",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zrenjanin,_%C5%99eka_Begej.jpg",
+        "file": "Zrenjanin, řeka Begej.jpg"
+    },
+    "images/places/oplenac-royal-mausoleum.jpg": {
+        "name": "Oplenac Royal Mausoleum",
+        "author": "This image was made by Sadko. Please credit this with: \"Sadko, Wikipedia\" in the immediate...",
+        "license": "CC BY 4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Oplenac_2025-05-25_(7).jpg",
+        "file": "Oplenac 2025-05-25 (7).jpg"
+    },
+    "images/places/ovcar-kablar-gorge.jpg": {
+        "name": "Ovčar-Kablar Gorge",
+        "author": "Faith Photography",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Ov%C4%8Dar-Kablar_Gorge_09.jpg",
+        "file": "Ovčar-Kablar Gorge 09.jpg"
+    },
+    "images/places/patriarchate-court.jpg": {
+        "name": "Patriarchate Court",
+        "author": "Mladen Sekulić",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Patrijar%C5%A1ijski_dvor,_Sremski_Karlovci_01.jpg",
+        "file": "Patrijaršijski dvor, Sremski Karlovci 01.jpg"
+    },
+    "images/places/petrovaradin-fortress.jpg": {
+        "name": "Petrovaradin Fortress",
+        "author": "Pudelek (Marcin Szala)",
+        "license": "CC BY-SA 3.0 rs",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0/rs/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Petrovaradin_Fortress_(P%C3%A9terv%C3%A1radi_v%C3%A1r,_Peterwardein).JPG",
+        "file": "Petrovaradin Fortress (Péterváradi vár, Peterwardein).JPG"
+    },
+    "images/places/pirot-fortress.jpg": {
+        "name": "Pirot Fortress",
+        "author": "Туристичка организација Пирот",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A2%D0%B2%D1%80%D1%92%D0%B0%D0%B2%D0%B0_%D0%9A%D0%B0%D0%BB%D0%B5,_%D0%B3%D1%80%D0%B0%D0%B4_%D0%9F%D0%B8%D1%80%D0%BE%D1%82.jpg",
+        "file": "Тврђава Кале, град Пирот.jpg"
+    },
+    "images/places/pirot-kilim-weavers.jpg": {
+        "name": "Pirot Kilim Weavers",
+        "author": "Misastojanovic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pirotski_%C4%87ilim_minijature.JPG",
+        "file": "Pirotski ćilim minijature.JPG"
+    },
+    "images/places/potpec-cave.jpg": {
+        "name": "Potpeć Cave",
+        "author": "Milica Buha",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Potpe%C4%87ka_pe%C4%87ina_08.jpg",
+        "file": "Potpećka pećina 08.jpg"
+    },
+    "images/places/prolom-banja-spa.jpg": {
+        "name": "Prolom Banja Spa",
+        "author": "Katarina Z",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Prolom_Banja,_panorama.jpg",
+        "file": "Prolom Banja, panorama.jpg"
+    },
+    "images/places/raca-monastery.jpg": {
+        "name": "Rača Monastery",
+        "author": "Manedj",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Manastir_Ra%C4%8Da_4.JPG",
+        "file": "Manastir Rača 4.JPG"
+    },
+    "images/places/radul-begs-house.jpg": {
+        "name": "Radul-beg's House",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wiki.Biseri_III_Radul-begov_konak_917.jpg",
+        "file": "Wiki.Biseri III Radul-begov konak 917.jpg"
+    },
+    "images/places/raichle-palace.jpg": {
+        "name": "Raichle Palace",
+        "author": "Mister No",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Centar_I,_Subotica,_Serbia_-_panoramio_(3).jpg",
+        "file": "Centar I, Subotica, Serbia - panoramio (3).jpg"
+    },
+    "images/places/rajac-wine-cellars.jpg": {
+        "name": "Rajac Wine Cellars",
+        "author": "Kevin Wallis",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Raja%C4%8Dke_pivnice,_ulica.jpg",
+        "file": "Rajačke pivnice, ulica.jpg"
+    },
+    "images/places/resava-cave.jpg": {
+        "name": "Resava Cave",
+        "author": "Geograf208",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Resava_cave_06.jpg",
+        "file": "Resava cave 06.jpg"
+    },
+    "images/places/sargan-eight-railway.jpg": {
+        "name": "Šargan Eight Railway",
+        "author": "Herbert Ortner, Vienna, Austria",
+        "license": "CC BY 2.5",
+        "license_url": "https://creativecommons.org/licenses/by/2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:Sarganska_osmica_2.jpg",
+        "file": "Sarganska osmica 2.jpg"
+    },
+    "images/places/savamala-street-art.jpg": {
+        "name": "Savamala Street Art",
+        "author": "Mile Jovic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Savamala.jpg",
+        "file": "Savamala.jpg"
+    },
+    "images/places/sirmium-imperial-palace.jpg": {
+        "name": "Sirmium Imperial Palace",
+        "author": "mediaportal.vojvodina.gov.rs",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Carska_palata_Sirmijum1.JPG",
+        "file": "Carska palata Sirmijum1.JPG"
+    },
+    "images/places/sirogojno-old-village-museum.jpg": {
+        "name": "Sirogojno Old Village Museum",
+        "author": "Bukephalos",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Staro_Selo_-_Sirogojno5.JPG",
+        "file": "Staro Selo - Sirogojno5.JPG"
+    },
+    "images/places/skadarlija.jpg": {
+        "name": "Skadarlija",
+        "author": "Erwan Martin",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Skadarska_street.jpg",
+        "file": "Skadarska street.jpg"
+    },
+    "images/places/skull-tower.jpg": {
+        "name": "Skull Tower",
+        "author": "liako",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Skull_Tower_detail_2.jpg",
+        "file": "Skull Tower detail 2.jpg"
+    },
+    "images/places/smederevo-fortress.jpg": {
+        "name": "Smederevo Fortress",
+        "author": "Duja",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Smederevo_small_town_panorama_1.jpg",
+        "file": "Smederevo small town panorama 1.jpg"
+    },
+    "images/places/sokograd-fortress.jpg": {
+        "name": "Sokograd Fortress",
+        "author": "Manojlovic80",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sokograd_01.JPG",
+        "file": "Sokograd 01.JPG"
+    },
+    "images/places/sombor-county-hall.jpg": {
+        "name": "Sombor County Hall",
+        "author": "Borkes1980",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C5%BDupanija_Sombor_01.jpg",
+        "file": "Županija Sombor 01.jpg"
+    },
+    "images/places/sombor-salas-farmsteads.jpg": {
+        "name": "Sombor Salaš Farmsteads",
+        "author": "Unknown author",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sala%C5%A1_Strili%C4%87_u_ataru_Sombora,_ambar_sa_saonicama.jpg",
+        "file": "Salaš Strilić u ataru Sombora, ambar sa saonicama.jpg"
+    },
+    "images/places/sopocani-monastery.jpg": {
+        "name": "Sopoćani Monastery",
+        "author": "MarkoDekic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BE%D0%BF%D0%BE%D1%9B%D0%B0%D0%BD%D0%B8,_%D0%BF%D0%BE%D0%BD%D0%BE%D1%81_%D0%9D%D0%B5%D0%BC%D0%B0%D1%9A%D0%B8%D1%9B%D0%B0.jpg",
+        "file": "Сопоћани, понос Немањића.jpg"
+    },
+    "images/places/spa-park-mineral-springs.jpg": {
+        "name": "Spa Park & Mineral Springs",
+        "author": "Katarina Z",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vrnja%C4%8Dka_Banja,_Park_u_centru_007.jpg",
+        "file": "Vrnjačka Banja, Park u centru 007.jpg"
+    },
+    "images/places/stopica-cave.jpg": {
+        "name": "Stopića Cave",
+        "author": "Brane Blokar",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Stopi%C4%87a_pe%C4%87ina_1776.jpg",
+        "file": "Stopića pećina 1776.jpg"
+    },
+    "images/places/strand-beach.jpg": {
+        "name": "Štrand Beach",
+        "author": "Milica Buha",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Beach_in_Novi_Sad_-_%C5%A0trand_05.jpg",
+        "file": "Beach in Novi Sad - Štrand 05.jpg"
+    },
+    "images/places/studenica-monastery.jpg": {
+        "name": "Studenica Monastery",
+        "author": "DjordjeMarkovic",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Manastir_Studenica,_Bogorodi%C4%8Dina_crkva_sa_ulaznim_portalom.jpg",
+        "file": "Manastir Studenica, Bogorodičina crkva sa ulaznim portalom.jpg"
+    },
+    "images/places/subotica-city-hall.jpg": {
+        "name": "Subotica City Hall",
+        "author": "Sunce Niš",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%93%D1%80%D0%B0%D0%B4%D1%81%D0%BA%D0%B0_%D0%BA%D1%83%D1%9B%D0%B0_%D1%83_%D0%A1%D1%83%D0%B1%D0%BE%D1%82%D0%B8%D1%86%D0%B8_-_%D1%86%D0%B5%D0%BD%D1%82%D1%80%D0%B0%D0%BB%D0%BD%D0%B8_%D0%B4%D0%B5%D1%82%D0%B0%D1%99%D0%BD%D0%B8_%D0%BF%D1%80%D0%B8%D0%BA%D0%B0%D0%B7.jpg",
+        "file": "Градска кућа у Суботици - централни детаљни приказ.jpg"
+    },
+    "images/places/subotica-synagogue.jpg": {
+        "name": "Subotica Synagogue",
+        "author": "Mvukota",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pogled_na_Suboti%C4%8Dku_sinagogu_iz_dvori%C5%A1ta.jpg",
+        "file": "Pogled na Subotičku sinagogu iz dvorišta.jpg"
+    },
+    "images/places/sumarice-memorial-park.jpg": {
+        "name": "Šumarice Memorial Park",
+        "author": "Nevena Dugalić",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Da.se.ne.zaboravi.jpg",
+        "file": "Da.se.ne.zaboravi.jpg"
+    },
+    "images/places/suvaca-horse-mill.jpg": {
+        "name": "Suvača Horse Mill",
+        "author": "This image was made by White Writer. Please credit this with : \"White Writer, Wikipedia\" i...",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kikinda,_Suva%C4%8Da.JPG",
+        "file": "Kikinda, Suvača.JPG"
+    },
+    "images/places/tamis-riverside.jpg": {
+        "name": "Tamiš Riverside",
+        "author": "Mickey Mystique",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Tami%C5%A1ki_kej,_Pan%C4%8Devo_2017,_03.jpg",
+        "file": "Tamiški kej, Pančevo 2017, 03.jpg"
+    },
+    "images/places/tara-national-park-banjska-stena.jpg": {
+        "name": "Tara National Park – Banjska Stena",
+        "author": "Vladimir Mijailović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Tarski_pejza%C5%BE,_jezero_Spaji%C4%87i,_Nacionalni_park_Tara.jpg",
+        "file": "Tarski pejzaž, jezero Spajići, Nacionalni park Tara.jpg"
+    },
+    "images/places/tesnjar-old-quarter.jpg": {
+        "name": "Tešnjar Old Quarter",
+        "author": "Boksi",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Te%C5%A1njar.JPG",
+        "file": "Tešnjar.JPG"
+    },
+    "images/places/tronosa-monastery.jpg": {
+        "name": "Tronoša Monastery",
+        "author": "No machine-readable author provided. Duja assumed (based on copyright claims).",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Trono%C5%A1a_monastery.jpg",
+        "file": "Tronoša monastery.jpg"
+    },
+    "images/places/trsic.jpg": {
+        "name": "Tršić",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Spomen_ku%C4%87a_Vuka_Karad%C5%BEi%C4%87a,_Tr%C5%A1i%C4%87005.jpg",
+        "file": "Spomen kuća Vuka Karadžića, Tršić005.jpg"
+    },
+    "images/places/tumane-monastery.jpg": {
+        "name": "Tumane Monastery",
+        "author": "Limes Sorabicus",
+        "license": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Manastir_Tumane_2025.jpg",
+        "file": "Manastir Tumane 2025.jpg"
+    },
+    "images/places/turkish-bath-amam.jpg": {
+        "name": "Turkish Bath Amam",
+        "author": "Sasha SB",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Amam_(HDR).jpg",
+        "file": "Amam (HDR).jpg"
+    },
+    "images/places/uvac-meanders-viewpoint.jpg": {
+        "name": "Uvac Meanders Viewpoint",
+        "author": "Sasapokimica",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Uvac_River_and_Eagle.jpg",
+        "file": "Uvac River and Eagle.jpg"
+    },
+    "images/places/uzice-old-town-fortress.jpg": {
+        "name": "Užice Old Town Fortress",
+        "author": "M. Stefanović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Stari_Grad,_U%C5%BEice_2023.jpg",
+        "file": "Stari Grad, Užice 2023.jpg"
+    },
+    "images/places/vrsac-tower.jpg": {
+        "name": "Vršac Tower",
+        "author": "CrniBombarder!!!",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vr%C5%A1a%C4%8Dka_kula_posle_obnove1.jpg",
+        "file": "Vršačka kula posle obnove1.jpg"
+    },
+    "images/places/vrsac-vineyards.jpg": {
+        "name": "Vršac Vineyards",
+        "author": "Saskafotosaska",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%B8%D0%BD%D0%BE%D0%B3%D1%80%D0%B0%D0%B4%D0%B8.jpg",
+        "file": "Виногради.jpg"
+    },
+    "images/places/vucje-waterfall.jpg": {
+        "name": "Vučje Waterfall",
+        "author": "Miljan Simonović",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vodopad,_Vu%C4%8Dje,_Leskovac,_b01.JPG",
+        "file": "Vodopad, Vučje, Leskovac, b01.JPG"
+    },
+    "images/places/weifert-brewery.jpg": {
+        "name": "Weifert Brewery",
+        "author": "Vacant0",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Vajfertova_pivara_2.jpg",
+        "file": "Vajfertova pivara 2.jpg"
+    },
+    "images/places/white-bridge.jpg": {
+        "name": "White Bridge",
+        "author": "Wlodzimierz",
+        "license": "Public domain",
+        "license_url": "",
+        "source": "https://commons.wikimedia.org/wiki/File:Beli_most.JPG",
+        "file": "Beli most.JPG"
+    },
+    "images/places/zasavica-nature-reserve.jpg": {
+        "name": "Zasavica Nature Reserve",
+        "author": "Remi Jouan",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zasavica_(3).JPG",
+        "file": "Zasavica (3).JPG"
+    },
+    "images/places/zavoj-lake-stara-planina.jpg": {
+        "name": "Zavoj Lake & Stara Planina",
+        "author": "hr:Suradnik:Bonč",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:ZavojskoJezeroNov2012-01.JPG",
+        "file": "ZavojskoJezeroNov2012-01.JPG"
+    },
+    "images/places/zemun-gardos-tower.jpg": {
+        "name": "Zemun & Gardoš Tower",
+        "author": "Petar Milošević",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%9A%D1%83%D0%BB%D0%B0_%D0%A1%D0%B8%D0%B1%D0%B8%D1%9A%D0%B0%D0%BD%D0%B8%D0%BD_%D0%88%D0%B0%D0%BD%D0%BA%D0%B0_(%D0%93%D0%B0%D1%80%D0%B4%D0%BE%D1%88_%D0%9A%D1%83%D0%BB%D0%B0,_%D0%91%D0%B5%D0%BE%D0%B3%D1%80%D0%B0%D0%B4;_Gardo%C5%A1_Tower_in_Belgrade).jpg",
+        "file": "Кула Сибињанин Јанка (Гардош Кула, Београд; Gardoš Tower in Belgrade).jpg"
+    },
+    "images/places/zica-monastery.jpg": {
+        "name": "Žiča Monastery",
+        "author": "Vera Bukvic",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Manastir_%C5%BDi%C4%8Da.jpg",
+        "file": "Manastir Žiča.jpg"
+    },
+    "images/places/zitni-trg-roman-square.jpg": {
+        "name": "Žitni Trg Roman Square",
+        "author": "Ванилица",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C5%BDitni_trg,_Sremska_Mitrovica_009.jpg",
+        "file": "Žitni trg, Sremska Mitrovica 009.jpg"
+    },
+    "images/places/zlatar-lake.jpg": {
+        "name": "Zlatar Lake",
+        "author": "BrankaVV",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Kokin_Brod,_Zlatarsko_jezero_01.jpg",
+        "file": "Kokin Brod, Zlatarsko jezero 01.jpg"
+    },
+    "images/places/zrenjanin-city-hall-main-square.jpg": {
+        "name": "Zrenjanin City Hall & Main Square",
+        "author": "Maja1407",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gradska_ku%C4%87a_-_Zrenjanin.jpg",
+        "file": "Gradska kuća - Zrenjanin.jpg"
+    }
+}

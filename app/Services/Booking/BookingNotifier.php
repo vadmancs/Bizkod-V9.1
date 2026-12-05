@@ -50,7 +50,7 @@ class BookingNotifier
                 $this->outbox->email($guide, "A problem was reported: {$tour}", "{$tourist->name} reported a problem with the tour on {$when}. The payout waits until it is decided.", ...$guideLink),
             ],
             BookingEvent::PAID_OUT, BookingEvent::SPLIT, BookingEvent::REFUNDED => [
-                $this->outbox->email($tourist, "Payment for {$tour}", 'Charged to your card: '.Money::format($payment?->captured_cents ?? 0).'. Thank you for travelling with a local!', ...$touristLink),
+                $this->outbox->email($tourist, "Payment for {$tour}", 'Charged to your card: '.Money::format($payment?->captured_cents ?? 0).'. Thank you for travelling with a local!'.($event === BookingEvent::REFUNDED ? '' : ' Tell other travellers how it was: open the booking and leave a review.'), ...$touristLink),
                 $this->outbox->email($guide, "Payout for {$tour}", $payment?->payout_held
                     ? 'Your share of '.Money::format($payment->transferred_cents).' is held until you complete your payout details.'
                     : 'You receive '.Money::format($payment?->transferred_cents ?? 0).' for the tour on '.$when.'.', ...$guideLink),

@@ -7,7 +7,7 @@ import L from 'leaflet';
 const el = document.getElementById('map');
 const markers = JSON.parse(el.dataset.markers || '[]');
 
-const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true }).setView([25, 15], 2);
+const map = L.map(el, { scrollWheelZoom: false, worldCopyJump: true }).setView([44.0, 20.9], 7)   // all of Serbia;
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 18,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\BookingStatus;
+use App\Models\Message;
 use App\Models\Review;
 use App\Services\DocumentVault;
 use App\Services\RecommendationService;
@@ -70,7 +71,8 @@ class PrivacyController extends Controller
             'guide_verification' => $user->verification?->only(['status', 'licence_number', 'licence_expires_at', 'languages', 'ministry_consent', 'submitted_at', 'decided_at', 'rejection_reason']),
             'payout_details' => $user->payoutDetail?->only(['type', 'business_name', 'pib', 'registration_number', 'bank_account']),
             'reviews_written' => Review::where('tourist_id', $user->id)->get(['tour_id', 'rating', 'comment', 'created_at']),
-            'messages' => $user->messages()->get(['channel', 'subject', 'body', 'created_at']),
+            'notifications' => $user->messages()->get(['channel', 'subject', 'body', 'created_at']),
+            'chat_messages_sent' => Message::where('sender_id', $user->id)->oldest('id')->get(['conversation_id', 'body', 'created_at']),
             'bookings' => $user->bookings()->with('tour:id,title')->get()->map(fn ($b) => [
                 'tour' => $b->tour->title, 'starts_at' => $b->starts_at->toIso8601String(),
                 'adults' => $b->adults, 'children' => $b->children, 'babies' => $b->babies, 'price_cents' => $b->price_cents, 'status' => $b->status->value,

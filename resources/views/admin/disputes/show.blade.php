@@ -91,6 +91,16 @@
         <aside class="space-y-4">
             <x-booking.money :booking="$booking" for="admin" />
             <x-booking.timeline :booking="$booking" />
+            <section class="card p-5">
+                <h2 class="panel-title">Private chat of the two</h2>
+                <ol class="mt-3 space-y-2 text-sm">
+                    @forelse ($chat as $message)
+                        <li><span class="font-semibold">{{ $message->sender->name }}</span> <span class="text-mist">· {{ $message->created_at->format('j M, H:i') }}</span><br><span class="whitespace-pre-line text-paper/85">{{ $message->body }}</span></li>
+                    @empty
+                        <li class="text-mist">They did not write to each other.</li>
+                    @endforelse
+                </ol>
+            </section>
         </aside>
     </div>
 </x-layout>

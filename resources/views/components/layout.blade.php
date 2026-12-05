@@ -19,22 +19,25 @@
         // Main menu (also the phone tab bar, so at most five entries). The rest is in the account menu.
         $links = match (true) {
             $user === null => [['discover', 'Discover', 'compass']],
-            $user->isTourist() => [['discover', 'Discover', 'compass'], ['swipe.index', 'Swipe', 'heart'], ['bookings.index', 'My trips', 'ticket'], ['messages', 'Messages', 'mail']],
+            $user->isTourist() => [['discover', 'Discover', 'compass'], ['swipe.index', 'Swipe', 'heart'], ['bookings.index', 'My trips', 'ticket'], ['chats.index', 'Chat', 'chat']],
             // A guide who has not booked the verification call yet only sees the verification steps.
-            $user->isGuide() && ! $user->verification?->status->canPrepare() => [['guide.verification.show', 'Verification', 'badge'], ['messages', 'Messages', 'mail']],
-            $user->isGuide() => [['guide.calendar', 'Calendar', 'calendar'], ['guide.bookings.index', 'Bookings', 'inbox'], ['guide.tours.index', 'My tours', 'map'], ['guide.payout.edit', 'Payout', 'wallet'], ['messages', 'Messages', 'mail']],
-            $user->isAdmin() => [['review.applications.index', 'Verification', 'badge'], ['admin.disputes.index', 'Disputes', 'scale'], ['messages', 'Messages', 'mail'], ['discover', 'Discover', 'compass']],
-            $user->isAgency() => [['agency.dashboard', 'Agency', 'building'], ['review.applications.index', 'Verification', 'badge'], ['messages', 'Messages', 'mail'], ['discover', 'Discover', 'compass']],
+            $user->isGuide() && ! $user->verification?->status->canPrepare() => [['guide.verification.show', 'Verification', 'badge'], ['messages', 'Notifications', 'mail']],
+            $user->isGuide() => [['guide.calendar', 'Calendar', 'calendar'], ['guide.bookings.index', 'Bookings', 'inbox'], ['chats.index', 'Chat', 'chat'], ['guide.tours.index', 'My tours', 'map'], ['guide.payout.edit', 'Payout', 'wallet']],
+            $user->isAdmin() => [['review.applications.index', 'Verification', 'badge'], ['admin.disputes.index', 'Disputes', 'scale'], ['discover', 'Discover', 'compass']],
+            $user->isAgency() => [['agency.dashboard', 'Agency', 'building'], ['review.applications.index', 'Verification', 'badge'], ['discover', 'Discover', 'compass']],
             default => [['discover', 'Discover', 'compass'], ['swipe.index', 'Swipe', 'heart']],
         };
+        // "Notifications" is the in-app copy of the e-mails and SMS we send.
         $more = match (true) {
             $user === null => [],
-            $user->isGuide() => [['guide.verification.show', 'My verification'], ['guide.profile.edit', 'My profile'], ['discover', 'Discover'], ['swipe.index', 'Swipe'], ['privacy.show', 'My data']],
-            $user->isTourist() => [['privacy.show', 'My data']],
-            default => [['swipe.index', 'Swipe'], ['privacy.show', 'My data']],
+            $user->isGuide() && ! $user->verification?->status->canPrepare() => [['privacy.show', 'My data']],
+            $user->isGuide() => [['messages', 'Notifications'], ['guide.reviews.index', 'My reviews'], ['guide.verification.show', 'My verification'], ['guide.profile.edit', 'My profile'], ['discover', 'Discover'], ['privacy.show', 'My data']],
+            $user->isTourist() => [['messages', 'Notifications'], ['privacy.show', 'My data']],
+            default => [['messages', 'Notifications'], ['swipe.index', 'Swipe'], ['privacy.show', 'My data']],
         };
         $isActive = fn (string $route) => request()->routeIs(preg_replace('/\.(index|show|edit)$/', '', $route).'*');
-        $unread = $user ? $user->messages()->whereNull('read_at')->count() : 0;
+        $unread = $user ? $user->messages()->whereNull('read_at')->count() : 0;                       // notifications
+        $unreadChat = $user && ($user->isTourist() || $user->isGuide()) ? app(\App\Services\Chat\ChatService::class)->unreadCount($user) : 0;
     @endphp
 
     {{-- Over the hero photo the bar is transparent; on other pages it sits on a dark strip. --}}
@@ -49,7 +52,7 @@
 
         <nav class="ml-10 hidden items-center gap-6 md:flex xl:gap-8" aria-label="Main">
             @foreach ($links as [$route, $label])
-                <a href="{{ route($route) }}" @class(['nav-link', 'is-active' => $isActive($route)]) @if($isActive($route)) aria-current="page" @endif>{{ $label }}@if ($route === 'messages' && $unread > 0) <span class="nav-count">{{ $unread }}</span>@endif</a>
+                <a href="{{ route($route) }}" @class(['nav-link', 'is-active' => $isActive($route)]) @if($isActive($route)) aria-current="page" @endif>{{ $label }}@if ($route === 'chats.index' && $unreadChat > 0) <span class="nav-count">{{ $unreadChat }}</span>@elseif ($route === 'messages' && $unread > 0) <span class="nav-count">{{ $unread }}</span>@endif</a>
             @endforeach
         </nav>
 
@@ -58,15 +61,16 @@
                 <x-icon name="search" />
             </a>
             <details class="profile-menu">
-                <summary class="icon-btn" aria-label="{{ $user ? 'Account: '.$user->name : 'Log in or sign up' }}">
+                <summary class="icon-btn relative" aria-label="{{ $user ? 'Account: '.$user->name.($unread ? ', '.$unread.' new notifications' : '') : 'Log in or sign up' }}">
                     <x-icon name="user" />
+                    @if ($unread > 0) <span class="absolute top-1 right-1 size-2.5 rounded-full bg-sun" aria-hidden="true"></span> @endif
                 </summary>
                 <div class="profile-panel">
                     @auth
                         <p class="font-semibold">{{ $user->name }}</p>
                         <p class="mb-3 text-sm text-mist">{{ ucfirst($user->role->value) }}</p>
                         @foreach ($more as [$route, $label])
-                            <a href="{{ route($route) }}" class="profile-link">{{ $label }}</a>
+                            <a href="{{ route($route) }}" class="profile-link">{{ $label }}@if ($route === 'messages' && $unread > 0) <span class="nav-count">{{ $unread }}</span>@endif</a>
                         @endforeach
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -114,11 +118,22 @@
         {{ $slot }}
     </main>
 
+    <footer class="border-t border-line px-4 py-6 text-sm text-mist sm:px-6 lg:px-12">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <p>{{ config('app.name') }} · tours with licensed local guides, all over Serbia.</p>
+            <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="About">
+                <a class="hover:text-paper" href="{{ route('terms') }}">Terms</a>
+                <a class="hover:text-paper" href="{{ route('credits') }}">Photo credits</a>
+                @guest <a class="hover:text-paper" href="{{ route('register', ['as' => 'guide']) }}">Become a guide</a> @endguest
+            </nav>
+        </div>
+    </footer>
+
     {{-- Phone: app-style tab bar at the bottom --}}
     <nav class="tabbar md:hidden" aria-label="Main (mobile)">
         @foreach ($links as [$route, $label, $icon])
             <a href="{{ route($route) }}" @class(['tab', 'is-active' => $isActive($route)])>
-                <x-icon :name="$icon" />{{ $label }}
+                <x-icon :name="$icon" />{{ $label }}@if ($route === 'chats.index' && $unreadChat > 0) <span class="nav-count absolute top-1 right-[25%]">{{ $unreadChat }}</span>@endif
             </a>
         @endforeach
     </nav>

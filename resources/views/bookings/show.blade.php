@@ -27,6 +27,12 @@
                     {{-- Contact details are shared because the booking is paid. --}}
                     <div><dt class="font-semibold text-mist">Your guide</dt><dd class="text-base"><a class="text-sun underline" href="{{ route('guides.show', $guide) }}">{{ $guide->name }}</a><br><span class="text-sm">{{ $guide->email }}</span></dd></div>
                 </dl>
+                <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+                    <form method="POST" action="{{ route('chats.booking', $booking) }}">@csrf <button class="btn">💬 Chat with your guide</button></form>
+                    @if ($booking->tour_slot_id && $booking->status !== BookingStatus::Cancelled)
+                        <form method="POST" action="{{ route('chats.group', $booking) }}">@csrf <button class="btn">👥 Group chat of this date</button></form>
+                    @endif
+                </div>
             </section>
 
             {{-- ───────── BOOKED: before the tour ───────── --}}

@@ -6,7 +6,9 @@ use App\Enums\BookingStatus;
 use App\Http\Controllers\Concerns\HandlesBookingActions;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Conversation;
 use App\Models\Dispute;
+use App\Models\Message;
 use App\Services\Booking\DisputeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,6 +47,9 @@ class DisputeController extends Controller
             // Patterns matter: one complaint is an accident, several are a habit.
             'guideHistory' => $this->history($booking->tour->guide->guideBookings()),
             'touristHistory' => $this->history($booking->tourist->bookings()),
+            // What the two wrote to each other is part of the evidence (the terms say so).
+            'chat' => Message::whereIn('conversation_id', Conversation::where('guide_id', $booking->tour->guide_id)->where('tourist_id', $booking->tourist_id)->select('id'))
+                ->with('sender')->latest('id')->limit(40)->get()->reverse()->values(),
         ]);
     }
 

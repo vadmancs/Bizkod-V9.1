@@ -8,6 +8,9 @@ if (document.getElementById('map')) {
 if (document.getElementById('stop-picker')) {
     import('./stops.js');
 }
+if (document.getElementById('chat-log')) {
+    import('./chat.js');
+}
 if (document.getElementById('swipe-deck')) {
     import('./swipe.js');
 }
@@ -21,3 +24,6 @@ function focusSearch() {
 }
 focusSearch();
 window.addEventListener('hashchange', focusSearch);
+
+// "Print" buttons (the guide's day sheet).
+document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));

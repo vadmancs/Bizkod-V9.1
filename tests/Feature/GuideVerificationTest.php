@@ -246,7 +246,7 @@ class GuideVerificationTest extends TestCase
             return $user;
         };
         $local = $agencyOf($this->city());
-        $elsewhere = $agencyOf(City::create(['country_id' => $this->city()->country_id, 'name' => 'Niš', 'lat' => 43.32, 'lng' => 21.9]));
+        $elsewhere = $agencyOf(City::create(['region_id' => $this->city()->region_id, 'name' => 'Niš', 'lat' => 43.32, 'lng' => 21.9]));
         $noCity = $agencyOf(null);
 
         // Tourists, guides (also the applicant) and agencies of other cities are refused everywhere.

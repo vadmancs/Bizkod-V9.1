@@ -1,7 +1,8 @@
 @use('App\Support\Money')
 <x-layout title="Check and book">
     <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <section class="card space-y-4 p-6">
+        <section class="card space-y-4 overflow-hidden p-6">
+            <div class="photo-cover -mx-6 -mt-6 h-40" aria-hidden="true"><img src="{{ $tour->photoUrl() }}" alt=""></div>
             <p class="text-sm font-semibold text-mist">Step 2 of 2 · Check and book</p>
             <h1 class="text-3xl font-extrabold tracking-tight">{{ $tour->title }}</h1>
             <dl class="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">

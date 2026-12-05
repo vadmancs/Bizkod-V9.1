@@ -28,6 +28,7 @@
                 <ul class="mt-2 list-inside list-disc space-y-1">
                     <li>ID and licence photos are stored encrypted and deleted as soon as the application is decided.</li>
                     <li>Location is saved only as one point when you press a button, and deleted {{ config('booking.location_retention_days') }} days after the booking closes.</li>
+                    <li>Chats are private. Our team reads a chat only when one of you opens a dispute about a booking. Before a booking exists, phone numbers, e-mail addresses and links are hidden in the chat.</li>
                     <li>Recommendations use your activity only if you switch them on. You can download or delete your data under “My data”.</li>
                 </ul>
             </section>

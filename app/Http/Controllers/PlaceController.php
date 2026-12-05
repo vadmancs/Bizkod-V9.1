@@ -12,7 +12,7 @@ class PlaceController extends Controller
 {
     public function show(Request $request, PointOfInterest $place, RecommendationService $recommendations): View
     {
-        $place->load(['tags', 'city.country']);
+        $place->load(['tags', 'city.region']);
 
         if ($request->user()) {
             $recommendations->record($request->user(), $place, InteractionAction::View);
@@ -20,7 +20,7 @@ class PlaceController extends Controller
 
         return view('places.show', [
             'place' => $place,
-            'tours' => $place->tours()->published()->with(['tags', 'city.country', 'guide.badges'])->get(),
+            'tours' => $place->tours()->published()->with(['tags', 'city.region', 'guide.badges', 'stops'])->withCount('reviews')->withAvg('reviews', 'rating')->get(),
         ]);
     }
 }

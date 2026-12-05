@@ -29,7 +29,7 @@ class BookingController extends Controller
         $deadlines->process();
 
         return view('bookings.index', [
-            'bookings' => $request->user()->bookings()->with(['tour.city', 'tour.guide', 'payment'])->latest('starts_at')->get(),
+            'bookings' => $request->user()->bookings()->with(['tour.city', 'tour.guide', 'tour.stops', 'payment', 'review'])->latest('starts_at')->get(),
         ]);
     }
 
@@ -44,7 +44,7 @@ class BookingController extends Controller
         }
 
         return view('bookings.checkout', [
-            'tour' => $tour->load(['city.country', 'guide']),
+            'tour' => $tour->load(['city.region', 'guide']),
             'input' => $request->validated(),
             'startsAt' => $startsAt,
             'party' => $request->party(),

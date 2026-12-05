@@ -1,12 +1,12 @@
 # LocaLoop (working name) — BizKod 9.1
 
-A marketplace that connects travellers with local guides. Its three ideas:
+A marketplace that connects travellers with licensed local guides **in Serbia**. Its three ideas:
 
 - **Matching** – a swipe screen learns what you like, sorts tours for you and says why ("Because you like Wine & History").
 - **Trust** – agency-approved guides, and both sides must prove they showed up.
 - **Pay after the tour** – at booking the price is only reserved on the tourist's card. It is charged when the tour is done, and then the guide is paid. The guide pays our 10% fee only for the people who really came.
 
-All data is invented demo data (real places, fictional people, `@example.com` e-mails).
+All data is invented demo data (real Serbian towns and places with free-licence photos, fictional people, `@example.com` e-mails).
 
 ## Run it (XAMPP)
 
@@ -35,7 +35,7 @@ First time on a new machine:
 setfacl -R -m "u:daemon:rwX,d:u:daemon:rwX,u:$(id -u):rwX,d:u:$(id -u):rwX" storage bootstrap/cache
 ```
 
-Tests: `php artisan test` (68 tests, in-memory SQLite). To run them on MySQL too, create a
+Tests: `php artisan test` (76 tests, in-memory SQLite). To run them on MySQL too, create a
 `localoop_test` database and run `DB_CONNECTION=mysql DB_DATABASE=localoop_test php artisan test`.
 
 ### Demo accounts (password for all: `password`)
@@ -46,7 +46,8 @@ Tests: `php artisan test` (68 tests, in-memory SQLite). To run them on MySQL too
 | `guide@example.com` | Guide (Milica) | Calendar with a full day tomorrow (two tours), open dispute she can settle, history; create/edit tours |
 | `jovana@example.com`, `stefan@example.com`, `aron@example.com` | Guides | To play the guide side of a booking. Stefan has no payout details yet: his earnings are held |
 | `tamara@`, `marko@`, `sara@`, `petar@`, `nikola@`, `ivana@example.com` | Guide applicants | One in each verification step: e-mail/phone → documents → pick a call → waiting → new photo asked → rejected |
-| `emese@example.com`, `ines@example.com` | Guides | Suspended after a report · licence expired |
+| `emese@example.com`, `dusan@example.com` | Guides | Suspended after a report · licence expired |
+| `layla.haddad@example.com`, `aiko.mori@example.com` | Travellers | Layla has a private chat with Milica; Aiko is in the group chat of tomorrow's tour |
 | `admin@example.com` | Admin | Guide verification (applications, call calendar, monitoring, audit log) and disputes |
 | `agency@example.com` | Agency (Panonija Tours, Novi Sad) | Badge requests from guides; reviews guide applications of its own city only |
 
@@ -89,7 +90,7 @@ On a real server set `BOOKING_DEMO_MODE=false` and run the scheduler (`php artis
 Built from `docs/guide-onboarding-spec.md`. Every number is in `config/verification.php`.
 
 1. **Register** (`/register?as=guide`): legal name, username, Serbian phone number, the licence declaration (English + Serbian) and the optional Ministry consent. What was accepted is stored with text version, time and IP address.
-2. **E-mail and phone**: signed link (24 h) and a 6-digit SMS code (10 min, new code after 60 s). Demo: nothing is really sent – the link is under **Messages** and the code is shown on screen.
+2. **E-mail and phone**: signed link (24 h) and a 6-digit SMS code (10 min, new code after 60 s). Demo: nothing is really sent – the link is under **Notifications** (account menu) and the code is shown on screen.
 3. **Documents**: four photos (JPG/PNG/HEIC, 10 MB) plus card number, expiry date, city, languages. Stored encrypted in private storage; a reviewer sees them only through a signed link that works for 5 minutes.
 4. **Video call**: the guide picks one free 5-minute slot of a reviewer responsible for the city (a Jitsi link). It can be moved until 2 hours before; a reminder goes out one hour before.
 5. **Decision** by an admin (all cities) or an agency (its own city): four manual ticks from the call + automatic checks → approve / ask for one new photo / reject with a reason. After the decision the photos are deleted; only the result, the card number and the expiry date stay. Every step is in a read-only **audit log**.
@@ -102,19 +103,36 @@ From the booked call onward the guide can prepare a profile (with photo), draft 
 - **Payout details**: sole trader (PIB 9 digits, registration number 8, bank account 18) or a guides' association (plus contract), or "neither yet". Without them the guide can work but payouts are **held** and sent as soon as the details are complete. Numbers are encrypted in the database.
 - **Reviews**: only by a tourist whose tour really started and was closed – once per booking.
 - **Agency badges**: a guide asks an agency, the agency answers; it can take the badge back.
-- **Messages**: an in-app copy of every e-mail and SMS (verification, booking, payout…), because the demo sends nothing for real.
+- **Notifications** (account menu): an in-app copy of every e-mail and SMS (verification, booking, payout…), because the demo sends nothing for real.
+- **Print the day**: the calendar has a "Print this day" button. It opens a light, paper-friendly sheet with the route, the times and a guest list with boxes to write down who came. No e-mail addresses are printed.
 
 Run on a server: `php artisan schedule:work` (or cron) for `verification:daily`, `verification:call-reminders` and the booking timers.
+
+## Chat
+
+- **Private chat**: exactly two people, one traveller and one guide. A traveller can open one from a tour page ("Ask the guide a question") or a guide's page; both can open it from a booking. A guide cannot write first to a traveller who has no booking with them.
+- **Group chat**: one per date of a group tour. Nobody is added by hand: whoever has a booking on that date is in, together with the guide, and cancelling the booking closes the door. Other travellers see first names only.
+- **Contact filter**: until the two have a booking together, phone numbers, e-mail addresses and links are removed from private messages, so the deal (and the payment protection) stays on the platform.
+- The open page asks for new messages every 4 seconds; text is always inserted as text, never as HTML. Sending is limited to 30 messages a minute.
+- Admins cannot open chats. Only on a dispute page do they see the private chat of the two people, as evidence (the terms page says so).
+
+## Reviews
+
+A traveller can review the guide after a tour that really started and was closed (once per booking; "Leave a review" appears on *My trips*). The guide sees all reviews under *My reviews* and can answer each one in public. The stars on every page are calculated from the review rows – also in the demo data, where a guide without reviews simply shows "New".
+
+## Photos
+
+Town and place photos come from Wikimedia Commons. `php tools/fetch-photos.php` reads the list in `database/seeders/data/serbia.php`, takes only pictures with a free licence (CC BY, CC BY-SA, CC0, public domain), crops them and saves them in `public/images`. Author, licence and a link to the original are kept in `resources/data/photo-credits.json` and shown on the **Photo credits** page (footer) – that is what these licences ask for. A tour shows the photo of its first stop; a place or tour without a photo falls back to its town.
 
 ## What is built / not built yet
 
 | Built | Not yet |
 |---|---|
 | Sign-up/login with 4 roles; guide verification with reviewer panel and audit log | Agencies selling their own tours |
-| Discover: world map, search, filters, pages; tours / guides / places | Custom offers (document 1b) and "guide approves each booking" (1c) |
+| Discover: map of Serbia, search, filters (region, town, activity…), pages; tours / guides / places | Custom offers (document 1b) and "guide approves each booking" (1c) |
 | Swipe deck + rule-based recommender with explanations | Rescheduling instead of cancelling |
 | Guide: calendar with day agenda, working hours, profile with photo, tours (stops on a map, minutes per stop), group dates, payout details | Video call / in-app photo when the guide cannot be found (goes to the admin instead) |
-| Booking flow above: pay, cancel, "I've arrived" + guide starts the tour, check-out code, timers, disputes, admin decision | Chat with contact filter; real e-mail and SMS providers (messages are kept in-app) |
+| Booking flow above: pay, cancel, "I've arrived" + guide starts the tour, check-out code, timers, disputes, admin decision | Real e-mail and SMS providers (notifications are kept in-app); live chat over WebSockets (the page asks every 4 s) |
 | Evidence log on every booking; GPS points deleted 30 days after closing | Real Stripe Connect (the gateway interface is Stripe-shaped: authorize / capture / release / transfer) |
 | "My data": consent switch, taste profile, export, delete account; verified reviews; agency badges; reports about guides | "Moments" photos and intro video, instant-booking switch, coupons, password reset, 2FA, real Ministry / APR checks |
 
@@ -133,8 +151,8 @@ app/Services/Payments/                   PaymentGateway interface + simulated ga
 app/Policies/                            who may do what with a tour / booking
 config/booking.php                       every rule and time limit of the flow in one place
 config/recommendation.php                all weights of the recommender
-database/seeders/                        demo data (41 cities, 124 places, 144 tours, 73 guides, 79 bookings)
-tests/Feature/                           68 tests: booking flow, guide verification, recommender, security rules
+database/seeders/                        demo data: Serbia only (4 regions, 37 towns, 126 places, about 160 tours, 150 bookings, 80 reviews)
+tests/Feature/                           76 tests: booking flow, guide verification, chat, reviews, recommender, security rules
 ```
 
 ## Security and data protection
@@ -179,4 +197,4 @@ Dark "dusk" theme: one accent colour (amber `#F5B041`), the Archivo font (bundle
 
 Discover opens with a full-screen destination slider (`resources/js/hero.js`): the 8 cities with the most tours, with their photo as background.
 
-**City photos** live in `public/images/destinations/<city-slug>.jpg` (for example `novi-sad.jpg`, `vrsac.jpg`). The current files are drawn placeholders. To use a real photo, save it with the same name (landscape, about 1600×1000, JPG). Cities without a file show `default.jpg`.
+**Photos** of towns live in `public/images/destinations/<town-slug>.jpg` and of places in `public/images/places/<place-slug>.jpg` (see *Photos* above). To use your own picture, save it under the same name.

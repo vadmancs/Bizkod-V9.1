@@ -159,12 +159,12 @@ class RecommendationService
             ->map(fn (Collection $rows) => $rows->pluck('item_id')->all());
 
         $tours = Tour::published()
-            ->with(['tags', 'city.country', 'guide.guideProfile', 'guide.badges'])
+            ->with(['tags', 'city.region', 'guide.guideProfile', 'guide.badges', 'stops'])
             ->where('guide_id', '!=', $user->id)
             ->whereNotIn('id', $swiped['tour'] ?? [])
             ->get();
 
-        $places = PointOfInterest::with(['tags', 'city.country'])
+        $places = PointOfInterest::with(['tags', 'city.region'])
             ->whereNotIn('id', $swiped['poi'] ?? [])
             ->get();
 
@@ -201,7 +201,7 @@ class RecommendationService
         $tagIds = $tour->tags->pluck('id');
 
         return Tour::published()
-            ->with(['tags', 'city.country', 'guide.badges'])
+            ->with(['tags', 'city.region', 'guide.badges', 'stops'])->withCount('reviews')->withAvg('reviews', 'rating')
             ->whereKeyNot($tour->id)
             ->whereHas('tags', fn ($q) => $q->whereIn('tags.id', $tagIds))
             ->get()
@@ -228,7 +228,7 @@ class RecommendationService
             'id' => $item->id,
             'title' => $isTour ? $item->title : $item->name,
             'kind' => $isTour ? $item->type->label() : 'Place',
-            'location' => $item->city->name.', '.$item->city->country->name,
+            'location' => $item->city->label(),
             'description' => Str::limit($item->description, 150),
             'tags' => $item->tags->map(fn (Tag $t) => trim($t->emoji.' '.$t->name))->all(),
             'emoji' => $item->tags->first()?->emoji ?? '📍',
@@ -238,7 +238,7 @@ class RecommendationService
             'reason' => $item->rec_reason ?? null,
             'url' => $isTour ? route('tours.show', $item) : route('places.show', $item),
             'theme' => $item->id % 6,
-            'photo' => $item->city->photoUrl(),
+            'photo' => $item->photoUrl(),
         ];
     }
 

@@ -15,7 +15,7 @@ class TourController extends Controller
     {
         Gate::authorize('view', $tour);
 
-        $tour->load(['tags', 'city.country', 'stops.city', 'guide.guideProfile', 'guide.badges.agency', 'guide.verification', 'agency']);
+        $tour->load(['tags', 'city.region', 'stops.city', 'guide.guideProfile', 'guide.badges.agency', 'guide.verification', 'agency']);
 
         // Any signed-in user can get recommendations; looking at your own tour teaches nothing.
         if ($request->user() && $request->user()->id !== $tour->guide_id) {
@@ -27,6 +27,7 @@ class TourController extends Controller
             'slots' => $tour->slots()->where('starts_at', '>', now())->whereColumn('booked', '<', 'capacity')->get(),
             'similar' => $recommendations->similarTours($tour, 4),
             'reviews' => $tour->reviews()->with('tourist')->latest()->limit(6)->get(),
+            'reviewStats' => $tour->reviews()->selectRaw('COUNT(*) AS n, COALESCE(AVG(rating), 0) AS average')->toBase()->first(),
             'hours' => $tour->guide->availabilities()->orderBy('weekday')->get(),
         ]);
     }

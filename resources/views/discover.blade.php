@@ -21,7 +21,7 @@
                 <div class="hero-inner">
                     <div class="hero-copy" aria-live="polite">
                         <span class="hero-rule" aria-hidden="true"></span>
-                        <p class="hero-sub" data-hero-sub>{{ $first['country'] }}</p>
+                        <p class="hero-sub" data-hero-sub>{{ $first['region'] }}</p>
                         <h1 @class(['hero-title', 'is-long' => $longest > 7 && $longest <= 10, 'is-xlong' => $longest > 10]) data-hero-title>{{ $first['name'] }}</h1>
                         <p class="hero-meta" data-hero-meta>{{ trans_choice(':count tour|:count tours', $first['tours']) }} with people who live there</p>
                         <a class="btn btn-primary mt-6" href="{{ $first['url'] }}" data-hero-link><span>See tours in <span data-hero-link-name>{{ $first['name'] }}</span></span></a>
@@ -33,7 +33,7 @@
                                 <li class="hero-card-item" data-index="{{ $i }}" @if($i === 0) hidden @endif>
                                     <a class="hero-card" href="{{ $place['url'] }}" data-index="{{ $i }}" aria-label="Show {{ $place['name'] }}">
                                         <img src="{{ $place['photo'] }}" alt="" loading="lazy">
-                                        <span class="hero-card-label">{{ $place['name'] }}<small>{{ $place['country'] }}</small></span>
+                                        <span class="hero-card-label">{{ $place['name'] }}<small>{{ $place['region'] }}</small></span>
                                     </a>
                                 </li>
                             @endforeach
@@ -83,19 +83,19 @@
                 <input class="input" id="q" type="search" name="q" value="{{ $filters['q'] ?? '' }}" maxlength="80" placeholder="wine, Subotica, Milica…">
             </div>
 
-            <details class="group" @if(!empty($filters['countries']) || !empty($filters['cities'])) open @endif>
+            <details class="group" @if(!empty($filters['regions']) || !empty($filters['cities'])) open @endif>
                 <summary class="label flex cursor-pointer list-none items-center justify-between">
-                    <span>Where <span class="font-normal text-mist">(default: whole world)</span></span>
+                    <span>Where <span class="font-normal text-mist">(default: all of Serbia)</span></span>
                     <span class="text-mist/70 transition group-open:rotate-180" aria-hidden="true">▾</span>
                 </summary>
                 <div class="max-h-64 space-y-2 overflow-y-auto pr-1">
-                    @foreach ($countries as $country)
+                    @foreach ($regions as $region)
                         <div>
                             <label class="flex items-center gap-2 text-sm font-semibold">
-                                <input class="check" type="checkbox" name="countries[]" value="{{ $country->id }}" @checked($checked('countries', $country->id))> {{ $country->name }}
+                                <input class="check" type="checkbox" name="regions[]" value="{{ $region->id }}" @checked($checked('regions', $region->id))> {{ $region->name }}
                             </label>
                             <div class="mt-1 ml-6 space-y-1">
-                                @foreach ($country->cities as $city)
+                                @foreach ($region->cities as $city)
                                     <label class="flex items-center gap-2 text-sm text-paper/85">
                                         <input class="check" type="checkbox" name="cities[]" value="{{ $city->id }}" @checked($checked('cities', $city->id))> {{ $city->name }}
                                     </label>
@@ -190,7 +190,7 @@
                             <div class="min-w-0">
                                 <h3 class="font-bold">{{ $guide->name }}</h3>
                                 <p class="text-sm text-mist">{{ $guide->guideProfile->headline }}</p>
-                                <p class="mt-1 text-sm text-mist">{{ $guide->guideProfile->city->name }}, {{ $guide->guideProfile->city->country->name }} · ★ {{ number_format($guide->guideProfile->rating_avg, 1) }} ({{ $guide->guideProfile->rating_count }}) · {{ $guide->tours_count }} tours</p>
+                                <p class="mt-1 text-sm text-mist">{{ $guide->guideProfile->city->label() }} · <x-rating :average="$guide->guideProfile->rating_avg" :count="$guide->guideProfile->rating_count" /> · {{ $guide->tours_count }} tours</p>
                                 @foreach ($guide->badges as $badge)
                                     <span class="chip chip-verified mt-2">✔ Approved by {{ $badge->agency->name }}</span>
                                 @endforeach
@@ -203,17 +203,20 @@
             @else
                 <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2000px]:grid-cols-5">
                     @forelse ($places as $place)
-                        <a href="{{ route('places.show', $place) }}" class="card flex flex-col gap-2 p-4 transition hover:shadow-md">
+                        <a href="{{ route('places.show', $place) }}" class="card card-link flex flex-col overflow-hidden">
+                            <div class="photo-cover h-32"><img src="{{ $place->photoUrl() }}" alt="" loading="lazy"></div>
+                            <div class="flex flex-1 flex-col gap-2 p-4">
                             @if ($place->rec_reason ?? null)
                                 <span class="chip chip-reason self-start">✨ {{ $place->rec_reason }}</span>
                             @endif
                             <h3 class="font-bold">{{ $place->tags->first()?->emoji }} {{ $place->name }}</h3>
-                            <p class="text-sm text-mist">{{ $place->city->name }}, {{ $place->city->country->name }}</p>
+                            <p class="text-sm text-mist">{{ $place->city->label() }}</p>
                             <p class="text-sm text-mist">{{ Str::limit($place->description, 110) }}</p>
                             <div class="flex flex-wrap gap-1">
                                 @foreach ($place->tags as $tag)
                                     <span class="chip">{{ $tag->name }}</span>
                                 @endforeach
+                            </div>
                             </div>
                         </a>
                     @empty

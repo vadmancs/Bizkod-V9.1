@@ -11,16 +11,22 @@ class City extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['country_id', 'name', 'lat', 'lng'];
+    protected $fillable = ['region_id', 'name', 'lat', 'lng'];
 
     protected function casts(): array
     {
         return ['lat' => 'float', 'lng' => 'float'];
     }
 
-    public function country(): BelongsTo
+    public function region(): BelongsTo
     {
-        return $this->belongsTo(Country::class);
+        return $this->belongsTo(Region::class);
+    }
+
+    /** "Novi Sad, Vojvodina" – or just "Belgrade", where the town and its region have the same name. */
+    public function label(): string
+    {
+        return $this->region->name === $this->name ? $this->name : $this->name.', '.$this->region->name;
     }
 
     public function tours(): HasMany
@@ -29,8 +35,8 @@ class City extends Model
     }
 
     /**
-     * The background photo of the city. Drop a real photo into
-     * public/images/destinations/<city-slug>.jpg to replace the drawn one.
+     * The photo of the town: public/images/destinations/<slug>.jpg
+     * (fetched by tools/fetch-photos.php; credits on the /credits page).
      */
     public function photoUrl(): string
     {

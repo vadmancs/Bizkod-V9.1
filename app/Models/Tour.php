@@ -77,6 +77,14 @@ class Tour extends Model
             : ['name' => $this->city->name.' city centre', 'lat' => $this->city->lat, 'lng' => $this->city->lng];
     }
 
+    /** The cover photo of the tour: the photo of its first stop, or of its town. */
+    public function photoUrl(): string
+    {
+        $first = $this->relationLoaded('stops') ? $this->stops->first() : $this->stops()->first();
+
+        return ($file = $first?->photoFile()) ? asset($file) : $this->city->photoUrl();
+    }
+
     /** The guide switched the tour to "published" (it may still be hidden while the guide is not verified). */
     public function isPublished(): bool
     {
@@ -133,8 +141,8 @@ class Tour extends Model
                     ->orWhereHas('city', fn (Builder $q) => $q->where('name', 'like', "%{$term}%"))
             ))
             ->when($filters['cities'] ?? null, fn (Builder $q, array $ids) => $q->whereIn('city_id', $ids))
-            ->when($filters['countries'] ?? null, fn (Builder $q, array $ids) => $q->whereHas(
-                'city', fn (Builder $q) => $q->whereIn('country_id', $ids)
+            ->when($filters['regions'] ?? null, fn (Builder $q, array $ids) => $q->whereHas(
+                'city', fn (Builder $q) => $q->whereIn('region_id', $ids)
             ))
             ->when($filters['tags'] ?? null, fn (Builder $q, array $ids) => $q->whereHas(
                 'tags', fn (Builder $q) => $q->whereIn('tags.id', $ids)
